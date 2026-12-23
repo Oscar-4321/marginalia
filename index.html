@@ -136,6 +136,8 @@ main h2.title::before,main h2.pcenter::before,.hero h2::before,aside h2::before{
 .pagehead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:36px}.pagehead h2{margin:0}
 details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz summary{cursor:pointer;color:var(--muted)}
 .danger:disabled{opacity:.45;cursor:not-allowed}.chk{display:block;margin:14px 0}
+.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%,45%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}100%{box-shadow:0 0 0 0 transparent}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -161,7 +163,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div class="feat"><span>📚</span><h3>Track what you read</h3><p>Shelves for want to read, currently reading and read. Bookmark your page and keep your start and finish dates.</p></div>
 <div class="feat"><span>★</span><h3>Rate and review</h3><p>Half stars, written reviews, and a gold Special mark for the books that mean the most to you.</p></div>
 <div class="feat"><span>♥</span><h3>Share your taste</h3><p>Show off a top 5, make public lists and follow friends to see what they’re up to.</p></div></div>
-<div id="readingsec"><h2>Currently reading</h2><div id="reading" class="row"></div></div>
+<div id="readingsec"><h2 id="readingtitle">Currently reading</h2><div id="reading" class="row"></div></div>
 <div id="friendsec"><h2>Friends are reading</h2><div id="friends" class="row"></div></div>
 <h2>Popular this week</h2><div id="popular" class="row"></div>
 <h2>Popular reviews</h2><div id="popreviews"></div>
@@ -232,6 +234,50 @@ let shelf = hasCloud ? [] : load('shelf').map(norm), lists = hasCloud ? [] : loa
 let coverPrefs = {};
 if (!hasCloud) try { coverPrefs = JSON.parse(localStorage.getItem('covers')) || {}; } catch {}
 const withCover = b => (coverPrefs[b.id] ? { ...b, cover: coverPrefs[b.id] } : b);
+// English titles: Open Library files many books under their original-language title.
+// We ask it, in batches, for the English edition of every book we show, then swap the title in.
+const enTitle = new Map(), triedTitle = new Set(), needTitle = new Set();
+let titleTimer = null;
+const titleOf = b => enTitle.get(b.id) || b.title;
+function want(b) {
+  if (!b || !b.id || !b.id.startsWith('/works/') || triedTitle.has(b.id) || enTitle.has(b.id)) return;
+  needTitle.add(b.id);
+  clearTimeout(titleTimer); titleTimer = setTimeout(flushTitles, 300);
+}
+async function flushTitles() {
+  const keys = [...needTitle]; needTitle.clear();
+  keys.forEach(k => triedTitle.add(k));
+  let found = false;
+  for (let i = 0; i < keys.length; i += 20) {
+    const part = keys.slice(i, i + 20);
+    try {
+      const r = await fetch(olSearch('(' + part.map(k => 'key:"' + k + '"').join(' OR ') + ') AND language:eng', part.length));
+      if (!r.ok) continue;
+      (await r.json()).docs.forEach(d => { const t = toBook(d).title; if (t) { enTitle.set(d.key, t); found = true; } });
+    } catch {}
+  }
+  if (found) applyTitles();
+}
+function applyTitles() {
+  let c1 = false, c2 = false;
+  shelf.forEach(b => { const t = enTitle.get(b.id); if (t && t !== b.title) { b.title = t; c1 = true; } });
+  lists.forEach(l => l.items.forEach(b => { const t = enTitle.get(b.id); if (t && t !== b.title) { b.title = t; c2 = true; } }));
+  if (c1) save();
+  if (c2) saveLists();
+  if (!c1 && !c2) render();
+}
+// Jump to a specific part of a page after navigating (used by Goings-on and review links)
+let pendingScroll = null;
+const aimAt = sel => { pendingScroll = { sel, until: Date.now() + 8000 }; };
+function applyScroll() {
+  if (!pendingScroll) return;
+  if (Date.now() > pendingScroll.until) { pendingScroll = null; return; }
+  const t = document.querySelector(pendingScroll.sel);
+  if (!t) return;
+  pendingScroll = null;
+  t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 2500);
+}
 let results = [], popular = [], popularNote = 'Loading…', tab = 'all', sortBy = 'added';
 const seen = {}, blurbs = {}, coverOpts = {};
 let gemPop = null;
@@ -241,7 +287,7 @@ const saved = b => shelf.find(x => x.id === b.id);
 
 function keep(b) {
   let s = saved(b);
-  if (!s) { const { by, fpage, ...rest } = b; s = { rating: 0, added: today(), ...rest, cover: coverPrefs[b.id] || b.cover, status: b.status || 'want' }; shelf.push(s); }
+  if (!s) { const { by, fpage, ...rest } = b; s = { rating: 0, added: today(), ...rest, title: titleOf(b), cover: coverPrefs[b.id] || b.cover, status: b.status || 'want' }; shelf.push(s); }
   return s;
 }
 function gate() {
@@ -274,7 +320,8 @@ function saveLists() {
 
 function cardParts(it) {
   const img = it.cover ? el('img', { className: 'cover', src: it.cover, alt: '' }) : el('div', { className: 'cover' });
-  return [img, el('h3', { textContent: it.title }), el('p', { textContent: it.creator })];
+  want(it);
+  return [img, el('h3', { textContent: titleOf(it) }), el('p', { textContent: it.creator })];
 }
 function actions(it) {
   if (db && !user) return [btn('Sign in to add', () => goSignIn('Sign in or create an account to add books.'))];
@@ -319,6 +366,10 @@ function drawBook() {
   const base = saved({ id }) || seen[id];
   if (!base) return $('book').replaceChildren('Book not found. Go Home or search for it again.');
   const mine = saved(base), it = mine ? base : withCover(base);
+  const rvc = db ? bookReviews[id] : null, rated = (rvc?.rows || []).filter(r => +r.rating > 0);
+  const crowd = rvc && rvc.rows.length ? [el('p', { className: 'by' },
+    ...(rated.length ? ['★ ' + (rated.reduce((a, r) => a + +r.rating, 0) / rated.length).toFixed(1) + ' average from ' + rated.length + (rated.length === 1 ? ' rating' : ' ratings') + ' · '] : []),
+    el('a', { href: '#', textContent: rvc.rows.length + (rvc.rows.length === 1 ? ' review' : ' reviews'), onclick: e => { e.preventDefault(); $('revhead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }))] : [];
   const cover = el(it.cover ? 'img' : 'div', { className: 'cover', alt: '' });
   if (it.cover) cover.src = it.cover.replace('-M.', '-L.');
   const heart = pressed(btn('', () => { if (!gate()) return; const s = keep(it); s.loved = !s.loved; if (s.loved) gemPop = it.id; save(); },
@@ -327,7 +378,7 @@ function drawBook() {
   if (it.loved && gemPop === it.id) { heart.classList.add('pop'); for (let k = 0; k < 8; k++) heart.append(el('span', { className: 'spark', style: '--a:' + k * 45 + 'deg' })); }
   gemPop = null;
   const info = el('div', {},
-    el('h2', { className: 'title', textContent: it.title }), el('p', { className: 'by', textContent: it.creator }),
+    el('h2', { className: 'title', textContent: (want(it), titleOf(it)) }), el('p', { className: 'by', textContent: it.creator }), ...crowd,
     el('div', { className: 'label', textContent: 'Your rating' }),
     el('div', { className: 'ratingrow' }, stars(it), heart, btn('Review', goReview, { className: 'quiet' })),
     el('div', { className: 'label', textContent: 'Shelf' }),
@@ -371,7 +422,7 @@ function drawBook() {
       const post = btn(rv?.mine ? 'Update review' : 'Post review', async () => { post.disabled = true; note.textContent = 'Saving…'; if (!await saveReview(it, ta.value)) post.disabled = false; });
       info.append(ta, el('div', { className: 'seg' }, post, ...(rv?.mine ? [btn('Delete review', () => deleteReview(rv.mine), { className: 'quiet' })] : [])), note);
     } else info.append(el('p', { textContent: 'Sign in to write a review.' }));
-    const list = rv ? rv.rows.map(r => reviewCard(r, rv.liked.has(r.id), false))
+    const list = rv ? [...rv.rows].sort((a, b) => (b.review_likes?.[0]?.count || 0) - (a.review_likes?.[0]?.count || 0) || new Date(b.created_at) - new Date(a.created_at)).map(r => reviewCard(r, rv.liked.has(r.id), false))
       : revErr[id] ? [el('p', { className: 'by' }, 'Reviews could not load: ' + revErr[id] + ' ', btn('Try again', () => { delete revErr[id]; loadBookReviews(id); drawBook(); }, { className: 'quiet' }))]
       : [el('p', { textContent: 'Loading reviews…' })];
     info.append(el('div', { style: 'margin-top:16px' }, ...list, ...(rv && !rv.rows.length ? [el('p', { textContent: 'No reviews yet.' })] : [])));
@@ -386,7 +437,10 @@ function drawBook() {
   if (!(id in coverOpts)) {
     coverOpts[id] = null;
     fetch('https://openlibrary.org' + id + '/editions.json?limit=40').then(r => { if (!r.ok) throw 0; return r.json(); })
-      .then(d => { coverOpts[id] = [...new Set(d.entries.flatMap(e => e.covers || []).filter(c => c > 0))].slice(0, 30); })
+      .then(d => {
+        coverOpts[id] = [...new Set(d.entries.flatMap(e => e.covers || []).filter(c => c > 0))].slice(0, 30);
+        if (!enTitle.has(id)) { const e = d.entries.find(x => x.title && (x.languages || []).some(l => l.key === '/languages/eng')); if (e) { enTitle.set(id, e.title); applyTitles(); } }
+      })
       .catch(() => { coverOpts[id] = []; }).finally(drawBook);
   }
 }
@@ -461,7 +515,7 @@ function drawList() {
     seen[b.id] = seen[b.id] || b;
     return el('li', { className: 'li' }, el('span', { className: 'rank', textContent: l.ranked ? i + 1 : '•' }),
       el('a', { href: '#book' + b.id }, b.cover ? el('img', { src: b.cover, alt: '' }) : el('div')),
-      el('div', { className: 'meta' }, el('strong', { textContent: b.title }), el('span', { textContent: b.creator })));
+      el('div', { className: 'meta' }, el('strong', { textContent: (want(b), titleOf(b)) }), el('span', { textContent: b.creator })));
   });
   $('list').replaceChildren(el('h2', { textContent: l.name }), ...(l.description ? [el('p', { className: 'by', textContent: l.description })] : []),
     ...(!mine ? [el('p', { className: 'by', textContent: 'List by @' + (listOwner[id] || 'a reader') })] : []),
@@ -470,7 +524,7 @@ function drawList() {
       btn('Delete list', () => { if (confirm('Delete this list?')) { lists = lists.filter(x => x !== l); saveLists(); forgetList(l.id); location.hash = 'library'; } }, { className: 'quiet' }))] : []),
     rows.length ? el('ol', { className: 'lilist' }, ...rows) : el('p', { textContent: 'This list is empty.' }));
 }
-const snap = b => ({ id: b.id, title: b.title, creator: b.creator, cover: b.cover });
+const snap = b => ({ id: b.id, title: titleOf(b), creator: b.creator, cover: b.cover });
 const slotsOf = a => Array.from({ length: 5 }, (_, k) => a[k] || null);
 function setSlots(arr) { while (arr.length && !arr[arr.length - 1]) arr.pop(); profile.top5 = arr; saveProfile(); }
 function moveSlot(i, d) { const a = slotsOf(profile.top5), j = i + d; if (j < 0 || j > 4) return; [a[i], a[j]] = [a[j], a[i]]; setSlots(a); }
@@ -513,7 +567,12 @@ async function saveProfile() {
 function syncProfile() {
   if (!profile) return;
   let changed = false;
-  profile.top5 = profile.top5.map(t => { if (!t) return t; const s = saved(t), c = s ? s.cover : coverPrefs[t.id]; if (c && c !== t.cover) { changed = true; return s ? snap(s) : { ...t, cover: c }; } return t; });
+  profile.top5 = profile.top5.map(t => {
+    if (!t) return t;
+    const s = saved(t), cover = s ? s.cover : coverPrefs[t.id], title = enTitle.get(t.id) || (s ? s.title : t.title);
+    if ((cover && cover !== t.cover) || title !== t.title) { changed = true; return { ...t, ...(s ? snap(s) : {}), cover: cover || t.cover, title }; }
+    return t;
+  });
   const reading = shelf.filter(b => b.status === 'reading').slice(0, 10).map(b => ({ ...snap(b), fpage: b.page || 0 }));
   if (JSON.stringify(reading) !== JSON.stringify(profile.reading || [])) { profile.reading = reading; changed = true; }
   if (changed) saveProfile();
@@ -567,11 +626,12 @@ function showProfile(p, own) {
     ...(own ? [] : [el('div', { className: 'seg pcenter', style: 'margin-top:16px' }, pressed(likeBtn, user && ex.likes.includes(user.id)))]),
     ...(own ? [recBanner] : []),
     ...(p.reading?.length ? [el('h2', { textContent: 'Currently reading' }), el('div', { className: 'row' }, ...p.reading.map(bookCard))] : []),
-    el('h2', { textContent: 'Lists' }),
+    el('h2', { id: 'proflists', textContent: 'Lists' }),
     pubs.length ? el('div', { className: 'grid' }, ...pubs.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
       el('strong', { textContent: l.name }), el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + (l.ranked ? ' · ranked' : '') }))))
       : el('p', { className: 'by', textContent: 'No public lists yet.' }),
     ...(own ? [el('div', { className: 'seg pcenter', style: 'margin-top:56px' }, btn('Settings', openSettings, { className: 'quiet' }))] : []));
+  applyScroll();
 }
 const profCache = {}, pending = {};
 async function drawProfile() {
@@ -648,7 +708,7 @@ async function importGoodreads(file, msg) {
   const work = async () => {
     while (next < items.length) {
       const it = items[next++], found = await lookup(it);
-      const base = found || { id: '/imported/' + it.gid, type: 'book', title: it.title, creator: it.author || 'Unknown author', cover: '' };
+      const base = found ? { ...found, title: it.title || found.title } : { id: '/imported/' + it.gid, type: 'book', title: it.title, creator: it.author || 'Unknown author', cover: '' };
       if (!found) unmatched++;
       if (saved(base)) dupes++;
       else {
@@ -783,7 +843,7 @@ function drawRecs() {
   box.replaceChildren(
     el('div', { className: 'recone' }, el('a', { href: '#book' + it.id }, cover),
       el('div', {}, el('p', { className: 'by', textContent: 'Pick ' + (recIdx + 1) + ' of ' + recs.length }),
-        el('h3', { className: 'title', textContent: it.title }), el('p', { className: 'by', textContent: it.creator }),
+        el('h3', { className: 'title', textContent: titleOf(it) }), el('p', { className: 'by', textContent: it.creator }),
         el('div', { className: 'btns' }, ...actions(it), btn('View book', () => { location.hash = 'book' + it.id; })))),
     el('div', { className: 'recnav' }, btn('← Previous', () => { recIdx--; drawRecs(); }, { className: 'quiet', disabled: recIdx === 0 }),
       btn(last ? 'That’s all for this week' : 'Next →', () => { recIdx++; drawRecs(); }, { disabled: last })));
@@ -854,7 +914,7 @@ async function loadBookReviews(id) {
   if (revN[id] !== n) return;
   loadingRev.delete(id);
   if (rows) bookReviews[id] = { rows, liked: await myLikes(rows), mine: rows.find(r => r.user_id === user?.id) || null };
-  if (location.hash === '#book' + id) drawBook();
+  if (location.hash === '#book' + id) { drawBook(); applyScroll(); }
 }
 async function loadPopular() {
   const all = await fetchReviews(q => q, 40, 'popular');
@@ -883,12 +943,14 @@ function reviewCard(r, liked, showBook) {
     refreshReviews();
   }, { className: 'quiet' }), liked);
   const toggle = btn('Comments (' + c + ')', () => { comments.hidden = !comments.hidden; if (!comments.hidden) drawComments(r, comments); }, { className: 'quiet' });
-  return el('div', { className: 'review' },
+  const card = el('div', { className: 'review' },
     el('div', { className: 'rhead' }, el('strong', {}, name ? el('a', { href: '#u/' + name, textContent: '@' + name }) : 'Private reader'),
       el('span', { className: 'by', textContent: (r.rating ? '★ ' + r.rating + ' · ' : '') + new Date(r.created_at).toLocaleDateString('en-GB') })),
-    ...(showBook ? [el('a', { className: 'rbook', href: '#book' + r.book_id, textContent: r.book.title })] : []),
+    ...(showBook ? [el('a', { className: 'rbook', href: '#book' + r.book_id, textContent: (want(r.book), titleOf(r.book)), onclick: () => aimAt('#book .review[data-rid="' + r.id + '"]') })] : []),
     el('p', { textContent: r.body }), el('div', { className: 'seg' }, like, toggle,
       ...(r.user_id !== user?.id ? [btn('Report', () => reportItem('review', r.id), { className: 'quiet' })] : [])), comments);
+  card.setAttribute('data-user', r.user_id); card.setAttribute('data-rid', r.id);
+  return card;
 }
 async function drawComments(r, box) {
   const { data } = await db.from('comments').select('*, profiles(username)').eq('review_id', r.id).order('created_at');
@@ -943,6 +1005,7 @@ async function toggleFollow(p) {
   const { error } = on ? await q.delete().match({ follower: user.id, followee: p.user_id }) : await q.insert({ follower: user.id, followee: p.user_id });
   if (error) return say('Could not update follow: ' + error.message);
   on ? following.delete(p.user_id) : following.add(p.user_id);
+  if (!on) logActivity('followed', { user: { id: p.user_id, username: p.username } });
   loadFriends(); render();
 }
 async function loadFriends() {
@@ -975,13 +1038,21 @@ async function loadActivity() {
   actRows = data || []; render();
 }
 function drawActivity() {
-  const verbs = { started: 'started reading', finished: 'finished', reviewed: 'reviewed', top5: 'added to their top 5:', list: 'created a list' };
+  const lnk = (href, text, sel) => el('a', { href, textContent: text, onclick: sel ? () => aimAt(sel) : null });
   $('feed').replaceChildren(...(actRows || []).map(a => {
-    const d = a.data || {}, who = a.profiles?.username || 'someone';
-    if (d.book) seen[d.book.id] = seen[d.book.id] || d.book;
-    const target = d.book ? el('a', { href: '#book' + d.book.id, textContent: d.book.title }) : el('a', { href: '#u/' + who, textContent: d.name || 'their profile' });
+    const d = a.data || {}, who = a.profiles?.username || 'someone', b = d.book;
+    if (b) { seen[b.id] = seen[b.id] || b; want(b); }
+    const kinds = {
+      started: () => [' started reading ', lnk('#book' + b.id, titleOf(b))],
+      finished: () => [' finished ', lnk('#book' + b.id, titleOf(b))],
+      reviewed: () => [' reviewed ', lnk('#book' + b.id, titleOf(b), '#book .review[data-user="' + a.user_id + '"]')],
+      top5: () => [' added ', lnk('#book' + b.id, titleOf(b)), ' to their ', lnk('#u/' + who, 'top 5', '#profile .top5')],
+      list: () => [' created a list: ', d.id ? lnk('#list/' + d.id, d.name || 'a list') : lnk('#u/' + who, d.name || 'a list', '#proflists')],
+      followed: () => [' started following ', lnk('#u/' + d.user.username, '@' + d.user.username)] };
+    let parts;
+    try { parts = kinds[a.kind] ? kinds[a.kind]() : [' ' + a.kind]; } catch { parts = [' was active']; }
     return el('li', { className: 'li' }, el('div', { className: 'meta' },
-      el('span', {}, el('a', { href: '#u/' + who, textContent: '@' + who }), ' ' + (verbs[a.kind] || a.kind) + ' ', target),
+      el('span', {}, lnk('#u/' + who, '@' + who), ...parts),
       el('span', { textContent: new Date(a.created_at).toLocaleString('en-GB') })));
   }));
   $('feedmsg').textContent = !profile ? 'Sign in to see what readers you follow are up to.'
@@ -999,7 +1070,7 @@ function openList(l) {
 }
 function thumb(b) { return el('a', {}, b.cover ? el('img', { src: b.cover, alt: '' }) : el('div')); }
 function drawDraft() {
-  const meta = b => el('div', { className: 'meta' }, el('strong', { textContent: b.title }), el('span', { textContent: b.creator }));
+  const meta = b => el('div', { className: 'meta' }, el('strong', { textContent: (want(b), titleOf(b)) }), el('span', { textContent: b.creator }));
   $('dres').replaceChildren(...dsearch.map(b => {
     const has = draft.items.some(x => x.id === b.id);
     return el('div', { className: 'li', style: 'cursor:default' }, thumb(b), meta(b),
@@ -1040,7 +1111,7 @@ $('dsave').onclick = () => {
   const { isNew, ...l } = draft, i = lists.findIndex(x => x.id === l.id);
   if (i >= 0) lists[i] = l; else lists.push(l);
   $('listdlg').close(); saveLists();
-  if (isNew) logActivity('list', { name: l.name });
+  if (isNew && l.public) logActivity('list', { name: l.name, id: l.id });
 };
 
 function render() {
@@ -1050,7 +1121,10 @@ function render() {
   fill('results', results, '');
   $('readers').replaceChildren(...readers.map(r => el('a', { className: 'listcard', href: '#u/' + r.username }, el('strong', { textContent: '@' + r.username }))));
   if (!readers.length) $('readers').textContent = !searched ? '' : db ? 'No readers found.' : 'Reader search needs accounts to be set up.';
-  fill('reading', shelf.filter(b => b.status === 'reading'), 'Nothing yet. Open a book and choose Currently reading.');
+  const cur = shelf.filter(b => b.status === 'reading'), upNext = cur.length ? cur : [...shelf.filter(b => b.status === 'want')].reverse().slice(0, 12);
+  $('readingsec').hidden = !upNext.length;
+  $('readingtitle').textContent = cur.length ? 'Currently reading' : 'Want to read';
+  fill('reading', upNext, '');
   $('friendsec').hidden = !profile;
   $('herocovers').replaceChildren(...popular.filter(b => b.cover).slice(0, 5).map((b, i) => {
     seen[b.id] = seen[b.id] || b;
@@ -1072,6 +1146,7 @@ function render() {
   if (!savedLists.length) $('savedlists').textContent = 'Lists you save from other readers will appear here.';
   drawBook(); drawList(); drawProfile(); drawActivity(); drawStats(); drawSettings();
   if ($('recdlg').open) drawRecs();
+  applyScroll();
 }
 
 function show() {
@@ -1087,6 +1162,7 @@ function show() {
   $('settings').dataset.built = '';
   if (page === 'activity') loadActivity();
   drawBook(); drawList(); drawProfile(); drawActivity(); drawStats(); drawSettings();
+  applyScroll();
 }
 window.onhashchange = show;
 
