@@ -138,13 +138,15 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 .danger:disabled{opacity:.45;cursor:not-allowed}.chk{display:block;margin:14px 0}
 .flash{animation:flash 2.4s ease-out}
 @keyframes flash{0%,45%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}100%{box-shadow:0 0 0 0 transparent}}
+#bell{position:relative;text-decoration:none;font-size:1.2rem}#belln{position:absolute;top:-6px;left:14px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on);font:600 .7rem/18px system-ui,sans-serif;text-align:center}
+.li.new{box-shadow:inset 3px 0 var(--accent);padding-left:14px}
 .welcome{margin-top:28px;padding:20px 24px;background:var(--card);border:1px solid var(--accent);border-radius:14px}.welcome .title{font-size:1.5rem}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><h1><a href="#home">Marginalia</a></h1>
-<nav><a href="#home">Home</a> <a class="authonly" href="#library">My library</a> <a class="authonly" href="#activity">Goings-on</a> </nav><a id="profilelink" href="#" hidden></a><button id="signinbtn" type="button">Sign in</button><button id="theme" type="button">Dark mode</button></header>
+<nav><a href="#home">Home</a> <a class="authonly" href="#library">My library</a> <a class="authonly" href="#activity">Goings-on</a> </nav><a id="bell" href="#notifications" aria-label="Notifications" title="Notifications" hidden>🔔<span id="belln" hidden></span></a><a id="profilelink" href="#" hidden></a><button id="signinbtn" type="button">Sign in</button><button id="theme" type="button">Dark mode</button></header>
 <main>
 <div id="authbar">
 <p id="who" role="status"></p></div>
@@ -174,6 +176,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <section id="book"></section>
 <section id="list"></section>
 <section id="profile"></section>
+<section id="notifications"><h2>Notifications</h2><p id="notemsg" class="by"></p><ol id="notelist" class="lilist"></ol></section>
 <section id="activity"><h2>Goings-on</h2><p id="feedmsg" class="by"></p><ol id="feed" class="lilist"></ol></section>
 <section id="library"><div class="cols"><div><h2>My library</h2><div id="tabs" class="tabs"></div><div id="shelf" class="grid"></div></div>
 <aside><h2>My lists</h2><button id="newlistbtn" type="button">Create a list</button><div id="lists" class="stack"></div>
@@ -186,7 +189,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <p><em>Why “Marginalia”?</em> It is the word for the notes readers scribble in the margins of a book. That is the idea here: your reading life, annotated.</p>
 <p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
-<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows and recent activity.</p>
+<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows, notifications and recent activity.</p>
 <p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading, public lists, and who you follow and who follows you) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your bookmarks are private.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
 <p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
@@ -921,7 +924,7 @@ async function refreshRecs() {
 }
 
 // Reviews, friends, activity and the list pop-up
-const REV = '*, profiles(username), review_likes(count), comments(count)';
+const REV = '*, profiles!user_id(username), review_likes(count), comments(count)';
 const bookReviews = {}, revDraft = {};
 let popReviews = null, following = new Set(), friendBooks = [], actRows = null, genre = '', genreBooks = [], searchTab = 'books', readers = [], searched = false;
 const GENRES = ['fantasy', 'science fiction', 'mystery', 'romance', 'historical fiction', 'horror', 'thriller', 'biography', 'poetry', 'classics', 'adventure', 'humor'];
@@ -1086,9 +1089,9 @@ async function loadDiscover() {
   const y = new Date().getFullYear();
   const defs = [
     { title: 'Discover: ' + genre, q: 'subject:"' + genre + '"', sort: 'rating', mix: true },
-    { title: 'Short reads', q: 'number_of_pages_median:[1 TO 200] AND language:eng', sort: 'rating', mix: true },
+    { title: 'Short reads', q: 'subject:"fiction" AND number_of_pages_median:[40 TO 200] AND readinglog_count:[500 TO *]', sort: 'rating', mix: true },
     { title: 'Timeless classics', q: 'subject:"classic literature"', sort: 'rating', mix: true },
-    { title: 'Most wanted right now', q: 'language:eng', sort: 'want_to_read' },
+    { title: 'Most wanted right now', q: 'readinglog_count:[5000 TO *]', sort: 'want_to_read' },
     { title: 'New this year', q: `first_publish_year:[${y - 1} TO ${y}] AND language:eng`, sort: 'want_to_read' }];
   discover = defs.map(d => ({ title: d.title, books: null }));
   render();
@@ -1124,6 +1127,45 @@ function drawActivity() {
   $('feedmsg').textContent = !profile ? 'Sign in to see what readers you follow are up to.'
     : !following.size ? 'Follow readers (search for them above) and their activity will appear here.'
     : actRows === null ? 'Loading…' : actRows.length ? '' : 'Nothing yet.';
+}
+
+// Notifications: the database writes these itself; the site only reads them and marks them as read
+let notes = null, noteErr = false, notesAt = 0;
+const newNotes = new Set();
+async function loadNotes() {
+  if (!ready) return drawNotes();
+  notesAt = Date.now();
+  const { data, error } = await db.from('notifications').select('*, profiles!actor(username), reviews(book_id, book), comments(body)')
+    .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
+  if (!ready) return;
+  noteErr = !!error;
+  if (data) notes = data;
+  const unread = (notes || []).filter(n => !n.read);
+  if (location.hash === '#notifications' && unread.length) {
+    unread.forEach(n => newNotes.add(n.id));
+    const res = await db.from('notifications').update({ read: true }).in('id', unread.map(n => n.id));
+    if (!res.error) unread.forEach(n => { n.read = true; });
+  }
+  drawNotes();
+}
+function drawNotes() {
+  const n = (notes || []).filter(x => !x.read).length;
+  $('belln').hidden = !n; $('belln').textContent = n > 9 ? '9+' : n;
+  $('bell').setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
+  $('notelist').replaceChildren(...(notes || []).map(x => {
+    const name = x.profiles?.username, b = x.reviews?.book;
+    if (b) { seen[b.id] = seen[b.id] || b; want(b); }
+    const book = () => el('a', { href: '#book' + b.id, textContent: titleOf(b), onclick: () => aimAt('#book .review[data-rid="' + x.review_id + '"]') });
+    const what = x.kind === 'follow' ? [' started following you'] : x.kind === 'top5' ? [' liked your top 5']
+      : [x.kind === 'like' ? ' liked your review of ' : ' commented on your review of ', b ? book() : 'a book'];
+    const text = x.comments?.body || '';
+    return el('li', { className: newNotes.has(x.id) ? 'li new' : 'li' }, el('div', { className: 'meta' },
+      el('span', {}, name ? el('a', { href: '#u/' + name, textContent: '@' + name }) : 'A private reader', ...what),
+      ...(text ? [el('span', { textContent: '“' + (text.length > 140 ? text.slice(0, 140) + '…' : text) + '”' })] : []),
+      el('span', { textContent: new Date(x.created_at).toLocaleString('en-GB') })));
+  }));
+  $('notemsg').textContent = !profile ? 'Sign in to see your notifications.' : noteErr ? 'Notifications could not load right now.'
+    : !notes ? 'Loading…' : notes.length ? '' : 'Nothing yet. New followers, likes and comments will appear here.';
 }
 
 let draft = null, dsearch = [];
@@ -1239,7 +1281,7 @@ function render() {
   $('savedlists').replaceChildren(...savedLists.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
     el('strong', { textContent: l.name }), el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + ' · by @' + (listOwner[l.id] || 'a reader') }))));
   if (!savedLists.length) $('savedlists').textContent = 'Lists you save from other readers will appear here.';
-  drawBook(); drawList(); drawProfile(); drawActivity(); drawStats(); drawSettings();
+  drawBook(); drawList(); drawProfile(); drawActivity(); drawNotes(); drawStats(); drawSettings();
   if ($('recdlg').open) drawRecs();
   applyScroll();
 }
@@ -1248,14 +1290,16 @@ function show() {
   window.scrollTo(0, 0);
   if ($('recdlg').open) $('recdlg').close();
   const h = location.hash;
-  const page = h.startsWith('#book/') ? 'book' : h.startsWith('#list/') ? 'list' : h.startsWith('#u/') ? 'profile' : ['#library', '#search', '#activity', '#about', '#privacy', '#terms', '#stats', '#settings'].includes(h) ? h.slice(1) : 'home';
-  for (const id of ['home', 'library', 'search', 'book', 'list', 'profile', 'activity', 'about', 'privacy', 'terms', 'stats', 'settings']) $(id).hidden = id !== page;
+  const page = h.startsWith('#book/') ? 'book' : h.startsWith('#list/') ? 'list' : h.startsWith('#u/') ? 'profile' : ['#library', '#search', '#activity', '#about', '#privacy', '#terms', '#stats', '#settings', '#notifications'].includes(h) ? h.slice(1) : 'home';
+  for (const id of ['home', 'library', 'search', 'book', 'list', 'profile', 'activity', 'about', 'privacy', 'terms', 'stats', 'settings', 'notifications']) $(id).hidden = id !== page;
   const nav = page === 'list' ? 'library' : page === 'profile' ? h.slice(1) : page;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('status').textContent = '';
   if (page !== 'search') $('q').value = '';
   $('settings').dataset.built = '';
   if (page === 'activity') loadActivity();
+  if (page !== 'notifications') newNotes.clear();
+  if (page === 'notifications' || Date.now() - notesAt > 60000) loadNotes();
   drawBook(); drawList(); drawProfile(); drawActivity(); drawStats(); drawSettings();
   applyScroll();
 }
@@ -1328,6 +1372,7 @@ function updateAuthUI() {
   document.body.classList.toggle('needsname', !!(user && needsName));
   $('profilelink').hidden = !profile;
   $('profilelink').textContent = profile ? '@' + profile.username : '';
+  $('bell').hidden = !profile;
   if (profile) $('profilelink').href = '#u/' + profile.username;
 }
 // Supabase sends at most 1000 rows at a time, so fetch the library in pages
@@ -1355,7 +1400,7 @@ async function afterLogin() {
   const f = await db.from('follows').select('followee').eq('follower', user.id);
   following = new Set((f.data || []).map(r => r.followee));
   for (const k in bookReviews) delete bookReviews[k];
-  loadFriends(); loadPopular(); loadSaved();
+  loadFriends(); loadPopular(); loadSaved(); loadNotes();
   say(listsOk ? '' : 'Signed in, but lists are not syncing yet. Run the updated database.sql in Supabase.');
   save(); saveLists();
 }
@@ -1363,7 +1408,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   const next = session?.user || null, changed = next?.id !== user?.id;
   user = next;
   if (user) { $('email').value = ''; $('pw').value = ''; }
-  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
+  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; notes = null; newNotes.clear(); savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
   if (event === 'PASSWORD_RECOVERY') openPw(false);

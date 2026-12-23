@@ -219,3 +219,57 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.friend_ratings(text) from public, anon;
 grant execute on function public.friend_ratings(text) to authenticated;
+
+-- Notifications: written only by the database itself when someone follows you, likes or comments
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  actor uuid not null references profiles(user_id) on delete cascade,
+  kind text not null check (kind in ('follow', 'like', 'comment', 'top5')),
+  review_id uuid references reviews(id) on delete cascade,
+  comment_id uuid references comments(id) on delete cascade,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_recent on notifications (user_id, created_at desc);
+-- Liking or following repeatedly only ever sends one notification
+create unique index if not exists notifications_once on notifications
+  (user_id, actor, kind, coalesce(review_id, '00000000-0000-0000-0000-000000000000'::uuid)) where kind <> 'comment';
+alter table notifications enable row level security;
+revoke all on notifications from anon, authenticated;
+grant select on notifications to authenticated;
+grant update (read) on notifications to authenticated;
+drop policy if exists "read own notifications" on notifications;
+create policy "read own notifications" on notifications for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "mark own notifications" on notifications;
+create policy "mark own notifications" on notifications for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create or replace function public.add_notification() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'follows' then
+    insert into public.notifications (user_id, actor, kind)
+      select new.followee, new.follower, 'follow' where new.followee <> new.follower on conflict do nothing;
+  elsif tg_table_name = 'top5_likes' then
+    insert into public.notifications (user_id, actor, kind) values (new.profile_id, new.user_id, 'top5') on conflict do nothing;
+  elsif tg_table_name = 'review_likes' then
+    insert into public.notifications (user_id, actor, kind, review_id)
+      select r.user_id, new.user_id, 'like', r.id from public.reviews r
+      where r.id = new.review_id and r.user_id <> new.user_id on conflict do nothing;
+  elsif tg_table_name = 'comments' then
+    insert into public.notifications (user_id, actor, kind, review_id, comment_id)
+      select r.user_id, new.user_id, 'comment', r.id, new.id from public.reviews r
+      where r.id = new.review_id and r.user_id <> new.user_id;
+  end if;
+  return new;
+end $$;
+revoke all on function public.add_notification() from public, anon, authenticated;
+do $$
+declare t text;
+begin
+  foreach t in array array['follows','review_likes','comments','top5_likes'] loop
+    execute format('drop trigger if exists notify on %I', t);
+    execute format('create trigger notify after insert on %I for each row execute function public.add_notification()', t);
+  end loop;
+end $$;
