@@ -78,7 +78,8 @@ p{margin:0 0 8px}#who,#status,#recwhy{color:var(--muted);margin:0}
 textarea{font:inherit;font-size:.95rem;width:100%;border-radius:8px;padding:10px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:8px 0}
 dialog{width:min(660px,92vw);max-height:86vh;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:24px}
 dialog::backdrop{background:#0009}dialog h2{margin-top:0}dialog .li{cursor:grab}
-.review{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.review{background:var(--card);border:1px solid var(--line);border-left:3px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.review>p{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.02rem}
 .rhead{display:flex;gap:12px;align-items:baseline}.rbook{display:block;font-weight:600;margin:4px 0}
 .review p{white-space:pre-wrap;margin:8px 0}.review .seg button{padding:2px 10px}
 footer{max-width:1040px;margin:64px auto 0;padding:24px 32px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -126,6 +127,15 @@ body.out .authonly,body.out #readingsec{display:none}
 .feat{padding:20px;background:var(--card);border:1px solid var(--line);border-radius:14px}.feat span{font-size:1.6rem;color:var(--accent)}
 .feat h3{font:600 1.1rem Georgia,serif;margin:8px 0 6px}.feat p{color:var(--muted);margin:0;font-size:.95rem}
 @media (max-width:860px){.hero{grid-template-columns:1fr;padding:32px 24px}.herocovers{display:none}.features{grid-template-columns:1fr}}
+body{position:relative}
+body::before{content:"";position:absolute;top:73px;bottom:0;left:calc(max(0px,(100% - 1040px)/2) + 20px);width:4px;border-left:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-right:1px solid color-mix(in srgb,var(--accent) 30%,transparent);pointer-events:none}
+main h2{position:relative}
+main h2::before{content:"¶";position:absolute;left:-30px;top:0;font-weight:400;font-size:.9em;color:color-mix(in srgb,var(--accent) 55%,transparent)}
+main h2.title::before,main h2.pcenter::before,.hero h2::before,aside h2::before{display:none}
+@media (max-width:700px){body::before,main h2::before{display:none}}
+.pagehead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:36px}.pagehead h2{margin:0}
+details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz summary{cursor:pointer;color:var(--muted)}
+.danger:disabled{opacity:.45;cursor:not-allowed}.chk{display:block;margin:14px 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -141,7 +151,7 @@ body.out .authonly,body.out #readingsec{display:none}
 <p id="status" role="status"></p>
 <section id="search"><h2>Search results</h2><div id="stabs" class="tabs"></div><div id="results" class="grid"></div><div id="readers" class="grid"></div></section>
 <section id="home"><div id="hero" class="hero"><div class="herotext">
-<p class="kicker">A home for your reading</p>
+<p class="kicker">☞ A home for your reading</p>
 <h2>Every book you’ve read, kept in the margins.</h2>
 <p class="lead">Keep a shelf, rate with half stars, write reviews, build lists and see what your friends are reading. Free to join.</p>
 <form id="account"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (6+ characters)" aria-label="Password" minlength="6" autocomplete="current-password" required><button value="in">Sign in</button><button value="up" class="alt">Create account</button></form>
@@ -169,17 +179,18 @@ body.out .authonly,body.out #readingsec{display:none}
 <section id="stats"></section>
 <section id="about" class="legal"><h2>About Marginalia</h2>
 <p>Marginalia is a place to keep track of the books you read, rate and review them, build lists and see what other readers are enjoying. Book details and covers come from Open Library.</p>
-<p>It is an independent project. Contact: [add your contact email here].</p></section>
+<p><em>Why “Marginalia”?</em> It is the word for the notes readers scribble in the margins of a book. That is the idea here: your reading life, annotated.</p>
+<p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
 <p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows and recent activity.</p>
 <p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading and public lists) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. Your library, ratings and bookmarks are private, except a rating you include with a review.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
-<p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. To delete your account and data, contact [add your contact email here].</p></section>
+<p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="terms" class="legal"><h2>Terms of use</h2>
 <p>Marginalia is provided as it is, without guarantees, and may change or stop at any time. Please be respectful: no harassment, hate, spam or unlawful content.</p>
 <p>What you post stays yours, but you allow Marginalia to display it as part of the site. We may remove content or accounts that break these rules. Book data is supplied by Open Library and may contain mistakes.</p></section>
 </main>
-<footer><div class="fnav"><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></div><span>© 2026 Marginalia · Book data from <a href="https://openlibrary.org">Open Library</a></span></footer>
+<footer><div class="fnav"><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></div><span>☞ Notes in the margins of your reading life · © 2026 Marginalia · Book data from <a href="https://openlibrary.org">Open Library</a></span></footer>
 <dialog id="listdlg"><h2 id="dtitle"></h2>
 <input id="dname" placeholder="List name" aria-label="List name" style="width:100%">
 <textarea id="ddesc" rows="2" maxlength="300" placeholder="Short description (optional)" aria-label="Description"></textarea>
@@ -191,8 +202,19 @@ body.out .authonly,body.out #readingsec{display:none}
 <dialog id="recdlg"><h2>Your weekly recommendations</h2><p id="recweek" class="by"></p>
 <div id="recs" style="margin-top:16px"></div><div class="seg" style="margin-top:20px"><button id="recclose" type="button" class="quiet">Close</button></div></dialog>
 <dialog id="pickdlg"><h2>Choose a book for slot <span id="pslot"></span></h2>
-<input id="pfilter" placeholder="Filter your library" aria-label="Filter your library" style="width:100%;margin-bottom:16px">
-<div id="plist" class="grid"></div><div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
+<form id="pform" style="flex-wrap:nowrap"><input id="pfilter" placeholder="Search any book, or filter your library" aria-label="Search for any book"><button>Search</button></form>
+<div class="label">Your library</div><div id="plist" class="grid"></div>
+<div id="pwrap" hidden><div class="label">Search results</div><div id="pres" class="grid"></div></div>
+<div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="deldlg"><h2>Delete your account?</h2>
+<p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, comments, likes and follows. <strong>It cannot be undone.</strong></p>
+<p><button id="delexport" type="button" class="quiet">Download a copy of my data first</button></p>
+<label class="chk"><input id="delok" type="checkbox"> I understand this is permanent</label>
+<div class="label">Type your username <strong id="delname"></strong> to confirm</div>
+<input id="deltype" autocomplete="off" aria-label="Type your username to confirm" style="width:100%">
+<p id="delmsg" class="by" role="status"></p>
+<div class="seg" style="margin-top:16px"><button id="delgo" type="button" class="danger" disabled>Permanently delete my account</button><button id="delcancel" type="button" class="quiet">Cancel</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -340,7 +362,7 @@ function drawBook() {
     const rv = bookReviews[id];
     if (!rv) loadBookReviews(id);
     if (profile) {
-      const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
+      const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review, a note in the margin…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
       ta.oninput = () => { revDraft[id] = ta.value; };
       info.append(ta, el('div', { className: 'seg' }, btn(rv?.mine ? 'Update review' : 'Post review', () => saveReview(it, ta.value)),
         ...(rv?.mine ? [btn('Delete review', () => deleteReview(rv.mine), { className: 'quiet' })] : [])));
@@ -432,18 +454,34 @@ const slotsOf = a => Array.from({ length: 5 }, (_, k) => a[k] || null);
 function setSlots(arr) { while (arr.length && !arr[arr.length - 1]) arr.pop(); profile.top5 = arr; saveProfile(); }
 function moveSlot(i, d) { const a = slotsOf(profile.top5), j = i + d; if (j < 0 || j > 4) return; [a[i], a[j]] = [a[j], a[i]]; setSlots(a); }
 function clearSlot(i) { const a = slotsOf(profile.top5); a[i] = null; setSlots(a); }
-let pickSlot = 0;
-function openPicker(i) { pickSlot = i; $('pslot').textContent = i + 1; $('pfilter').value = ''; drawPicker(); $('pickdlg').showModal(); }
+let pickSlot = 0, pickRes = [], pickMsg = '';
+function openPicker(i) { pickSlot = i; pickRes = []; pickMsg = ''; $('pslot').textContent = i + 1; $('pfilter').value = ''; drawPicker(); $('pickdlg').showModal(); }
+function pickBook(b) {
+  const a = slotsOf(profile.top5), s = saved(b) || b;
+  a[pickSlot] = snap(s);
+  $('pickdlg').close(); logActivity('top5', { book: snap(s) }); setSlots(a);
+}
 function drawPicker() {
   const f = $('pfilter').value.trim().toLowerCase(), used = slotsOf(profile.top5).map((x, k) => k !== pickSlot && x ? x.id : null);
+  const mk = b => el('button', { type: 'button', className: 'pickbtn', onclick: () => pickBook(b) }, ...cardParts(b));
   const list = shelf.filter(b => !used.includes(b.id) && (!f || (b.title + ' ' + b.creator).toLowerCase().includes(f)));
-  $('plist').replaceChildren(...list.map(b => el('button', { type: 'button', className: 'pickbtn', onclick: () => {
-    const a = slotsOf(profile.top5); a[pickSlot] = snap(b);
-    $('pickdlg').close(); logActivity('top5', { book: snap(b) }); setSlots(a);
-  } }, ...cardParts(b))));
-  if (!list.length) $('plist').textContent = shelf.length ? 'No matches.' : 'Add some books to your library first.';
+  $('plist').replaceChildren(...list.map(mk));
+  if (!list.length) $('plist').textContent = shelf.length ? 'No matches in your library.' : 'Your library is empty. Search above for any book.';
+  const res = pickRes.filter(b => !used.includes(b.id));
+  $('pwrap').hidden = !pickRes.length && !pickMsg;
+  $('pres').replaceChildren(...res.map(mk));
+  if (!res.length) $('pres').textContent = pickMsg;
 }
 $('pfilter').oninput = drawPicker;
+$('pform').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('pfilter').value.trim();
+  if (!q) return;
+  pickRes = []; pickMsg = 'Searching…'; drawPicker();
+  try { const r = await fetch(olSearch(q, 12)); if (!r.ok) throw 0; pickRes = (await r.json()).docs.map(toBook); pickMsg = pickRes.length ? '' : 'No books found.'; }
+  catch { pickMsg = 'Search failed. Try again.'; }
+  drawPicker();
+};
 $('pclose').onclick = () => $('pickdlg').close();
 async function saveProfile() {
   render();
@@ -604,15 +642,41 @@ async function importGoodreads(file, msg) {
   save();
   msg.textContent = `Done. Imported ${made} books` + (unmatched ? `, ${unmatched} of them without a match (added with basic details)` : '') + (dupes ? `, and skipped ${dupes} already in your library` : '') + '.';
 }
-async function deleteAccount() {
-  const typed = prompt('This permanently deletes your account, library, lists, reviews and everything else. Type your username (' + profile.username + ') to confirm.');
-  if (typed === null) return;
-  if (typed.trim().toLowerCase() !== profile.username) return alert('That does not match your username, so nothing was deleted.');
-  const { error } = await db.rpc('delete_my_account');
-  if (error) return alert('Could not delete your account: ' + error.message);
-  await db.auth.signOut({ scope: 'local' });
+function confirmDlg(title, body, ok) {
+  return new Promise(res => {
+    $('ctitle').textContent = title; $('cbody').textContent = body; $('cok').textContent = ok;
+    const done = v => { $('cdlg').onclose = null; $('cdlg').close(); res(v); };
+    $('cok').onclick = () => done(true); $('ccancel').onclick = () => done(false);
+    $('cdlg').onclose = () => res(false);
+    $('cdlg').showModal();
+  });
+}
+async function signOutFlow() {
+  if (!await confirmDlg('Sign out?', 'You will need your email and password to sign back in.', 'Sign out')) return;
+  await db.auth.signOut();
   location.hash = 'home';
 }
+const checkDel = () => { $('delgo').disabled = !($('delok').checked && !!profile && $('deltype').value.trim().toLowerCase() === profile.username); };
+function openDelete() { $('delname').textContent = profile.username; $('delok').checked = false; $('deltype').value = ''; $('delmsg').textContent = ''; checkDel(); $('deldlg').showModal(); }
+$('delok').onchange = checkDel; $('deltype').oninput = checkDel;
+$('delcancel').onclick = () => $('deldlg').close();
+async function exportData() {
+  const out = { exported: new Date().toISOString(), username: profile.username, bio: profile.bio, top5: profile.top5, library: shelf, lists };
+  const r = await db.from('reviews').select('book_id,book,rating,body,created_at').eq('user_id', user.id);
+  if (!r.error) out.reviews = r.data;
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: 'marginalia-data.json' });
+  document.body.append(a); a.click(); a.remove();
+}
+$('delexport').onclick = exportData;
+$('delgo').onclick = async () => {
+  $('delgo').disabled = true; $('delmsg').textContent = 'Deleting…';
+  const { error } = await db.rpc('delete_my_account');
+  if (error) { $('delmsg').textContent = 'Could not delete your account: ' + error.message; return checkDel(); }
+  $('deldlg').close();
+  await db.auth.signOut({ scope: 'local' });
+  location.hash = 'home';
+  say('Your account has been deleted.');
+};
 function drawSettings() {
   const box = $('settings');
   if (location.hash !== '#settings' || box.dataset.built === '1') return;
@@ -629,7 +693,7 @@ function drawSettings() {
     importBtn.disabled = false;
   });
   box.replaceChildren(
-    el('h2', { textContent: 'Settings' }), el('p', {}, el('a', { href: '#u/' + profile.username, textContent: '← Back to your profile' })),
+    el('div', { className: 'pagehead' }, el('h2', { textContent: 'Settings' }), el('a', { href: '#u/' + profile.username, textContent: 'Back to your profile' })),
     el('div', { className: 'label', textContent: 'Bio' }), bio,
     el('div', { className: 'label', textContent: 'Who can see my profile' }), vis,
     el('p', { className: 'by', style: 'margin-top:8px', textContent: 'A private profile is hidden from search, other readers and Goings-on. Reviews and comments stay visible. Lists are private unless you make them public.' }),
@@ -644,7 +708,10 @@ function drawSettings() {
     el('p', { className: 'by', textContent: 'On Goodreads open My Books → Import and export → Export Library, then choose the downloaded file here. Your shelves, ratings and dates come across. Written reviews do not.' }),
     el('div', { className: 'btns' }, file, importBtn), imp,
     el('h2', { textContent: 'Account' }),
-    el('div', { className: 'btns' }, btn('Sign out', () => db.auth.signOut(), { className: 'quiet' }), btn('Delete my account', deleteAccount, { className: 'danger' })));
+    el('div', { className: 'btns' }, btn('Sign out', signOutFlow, { className: 'quiet' })),
+    el('details', { className: 'dz' }, el('summary', { textContent: 'Danger zone' }),
+      el('p', { className: 'by', textContent: 'Deleting your account permanently removes your library, lists, reviews and everything else. You will be asked to confirm.' }),
+      btn('Delete my account…', openDelete, { className: 'danger' })));
 }
 
 function drawStats() {
@@ -663,8 +730,8 @@ function drawStats() {
   const dist = Array.from({ length: 10 }, (_, k) => rated.filter(b => b.rating === (k + 1) / 2).length);
   const auth = {}; read.forEach(b => { auth[b.creator] = (auth[b.creator] || 0) + 1; });
   const top = Object.entries(auth).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('stats').replaceChildren(el('h2', { textContent: 'Your reading stats' }),
-    ...(profile ? [el('p', {}, el('a', { href: '#u/' + profile.username, textContent: '← Back to your profile' }))] : []),
+  $('stats').replaceChildren(el('div', { className: 'pagehead' }, el('h2', { textContent: 'Your reading stats' }),
+      ...(profile ? [el('a', { href: '#u/' + profile.username, textContent: 'Back to your profile' })] : [])),
     ...(shelf.length ? [] : [el('p', { className: 'by', textContent: 'Add some books to your library and your stats will appear here.' })]),
     el('div', { className: 'statgrid' }, ...tiles.map(([n, t]) => el('div', { className: 'stat' }, el('b', { textContent: String(n) }), t))),
     el('h2', { textContent: 'Books finished in ' + y }), ...months.map((n, m) => bar(names[m], n, Math.max(...months))),
@@ -1057,7 +1124,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   const next = session?.user || null, changed = next?.id !== user?.id;
   user = next;
   if (user) { $('email').value = ''; $('pw').value = ''; }
-  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); }
+  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
 });
