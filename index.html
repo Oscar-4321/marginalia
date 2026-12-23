@@ -35,7 +35,7 @@ p{margin:0 0 8px}#who,#status,#recwhy{color:var(--muted);margin:0}
 .row{display:flex;gap:20px;overflow-x:auto;padding:4px 4px 14px}.row>*{flex:0 0 150px;min-width:0}
 .tile{position:relative;min-width:0}.tile>a{display:block;color:var(--ink);text-decoration:none}
 .cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--line);border-radius:6px;box-shadow:0 2px 8px #0003;transition:filter .15s}
-.tile h3{font-size:.95rem;line-height:1.3;margin:10px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile h3{font-size:.95rem;line-height:1.3;margin:10px 0 2px;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile p{font-size:.85rem;color:var(--muted);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile:hover .cover,.tile:focus-within .cover{filter:brightness(.5)}
 .actions{position:absolute;top:10px;left:10px;right:10px;display:grid;gap:6px;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -146,7 +146,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 .top5.view{display:flex;justify-content:center}.top5.view>*{flex:0 0 calc((100% - 80px)/5)}
 .rowwrap{position:relative}.rowbtn{position:absolute;top:92px;z-index:2;width:40px;height:40px;padding:0;border-radius:50%;background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 2px 8px #0003;font-size:1.4rem;line-height:1}.rowbtn.prev{left:-16px}.rowbtn.next{right:-16px}
 .tile .mystars{color:var(--accent)}.prog{height:6px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent)}
-#popreviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;align-items:start}#popreviews .review{margin:0}#popreviews .review>p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+#popreviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;align-items:start}#popreviews .review{margin:0}#popreviews .review>p{display:-webkit-box;-webkit-line-clamp:6;line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .spoil{display:block;width:100%;margin:10px 0;border-style:dashed}.spoiltag{font-size:.8rem;color:var(--accent)}
 .goalbox{margin-top:28px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:12px}.goalbox .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.goalbox .top strong{flex:1;font:600 1.1rem Georgia,serif}.goalbox .prog{height:10px;border-radius:5px;margin-top:10px}
 #bell{position:relative;text-decoration:none;font-size:1.2rem}#belln{position:absolute;top:-6px;left:14px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on);font:600 .7rem/18px system-ui,sans-serif;text-align:center}
@@ -1019,7 +1019,7 @@ function drawYear() {
     } catch { tell('The picture could not be made. Please try again.'); }
     image.disabled = false;
   });
-  box.replaceChildren(...head, el('div', { className: 'statgrid', style: 'margin-top:20px' }, ...yearFacts(d).map(([n, t]) => el('div', { className: 'stat' }, el('b', { textContent: n, style: n.length > 9 ? 'font-size:1.25rem;line-height:1.6' : '' }), t))),
+  box.replaceChildren(...head, el('div', { className: 'statgrid', style: 'margin-top:20px' }, ...yearFacts(d).map(([n, t]) => el('div', { className: 'stat' }, el('b', { textContent: n, style: n.length > 9 ? 'font-size:1.25rem;line-height:1.6;overflow-wrap:anywhere' : n.length > 6 ? 'font-size:1.5rem;line-height:2' : '' }), t))),
     el('div', { className: 'btns', style: 'margin:20px 0 4px' }, image), el('p', { id: 'yearmsg', className: 'by', textContent: yearMsg }),
     el('h2', { textContent: 'Your favourites' }), el('div', { className: 'row' }, ...d.faves.map(bookCard)),
     el('h2', { textContent: 'Everything you finished' }), el('div', { className: 'grid' }, ...[...d.books].sort((a, b) => b.finished.localeCompare(a.finished)).map(bookCard)));
