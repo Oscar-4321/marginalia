@@ -893,7 +893,7 @@ async function refreshRecs() {
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     recs = pool.slice(0, 10).map(toBook); topics = top; recIdx = 0;
     recNote = recs.length ? '' : 'No matches yet. Add more books.';
-  } catch { if (key !== recKey) return; recNote = 'Recommendations could not load. Close this and try again.'; }
+  } catch { if (key !== recKey) return; recKey = ''; recNote = 'Recommendations could not load. Close this and try again.'; }
   drawRecs();
 }
 
@@ -1265,12 +1265,22 @@ function updateAuthUI() {
   $('profilelink').textContent = profile ? '@' + profile.username : '';
   if (profile) $('profilelink').href = '#u/' + profile.username;
 }
+// Supabase sends at most 1000 rows at a time, so fetch the library in pages
+async function allBooks() {
+  const data = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await db.from('books').select('data').eq('user_id', user.id).order('book_id').range(from, from + 999);
+    if (r.error) return r;
+    data.push(...r.data);
+    if (r.data.length < 1000) return { data };
+  }
+}
 async function afterLogin() {
   const p = await db.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   if (p.error) return say('Could not load your profile: ' + p.error.message + '. Have you run the updated database.sql?');
   if (!p.data) { profile = null; needsName = true; updateAuthUI(); return say('Email verified. Choose a username to finish setting up.'); }
   profile = p.data; coverPrefs = profile.covers || {}; profile.reading = profile.reading || []; profile.is_public = profile.is_public !== false; profile.bio = profile.bio || ''; needsName = false; updateAuthUI();
-  const [b, l] = await Promise.all([db.from('books').select('data'), db.from('lists').select('data')]);
+  const [b, l] = await Promise.all([allBooks(), db.from('lists').select('data').eq('user_id', user.id)]);
   if (b.error) return say('Could not load your library: ' + b.error.message);
   const cb = b.data.map(r => norm(r.data)); cb.forEach(x => sent.set(x.id, JSON.stringify(x)));
   shelf = [...cb, ...shelf.filter(x => !cb.some(c => c.id === x.id))];
