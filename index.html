@@ -138,6 +138,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 .danger:disabled{opacity:.45;cursor:not-allowed}.chk{display:block;margin:14px 0}
 .flash{animation:flash 2.4s ease-out}
 @keyframes flash{0%,45%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}100%{box-shadow:0 0 0 0 transparent}}
+.welcome{margin-top:28px;padding:20px 24px;background:var(--card);border:1px solid var(--accent);border-radius:14px}.welcome .title{font-size:1.5rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -152,7 +153,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <form id="f"><input id="q" placeholder="Search books, authors or readers" aria-label="Search" required><button>Search</button></form>
 <p id="status" role="status"></p>
 <section id="search"><h2>Search results</h2><div id="stabs" class="tabs"></div><div id="results" class="grid"></div><div id="readers" class="grid"></div></section>
-<section id="home"><div id="hero" class="hero"><div class="herotext">
+<section id="home"><div id="welcome" class="welcome" hidden></div><div id="hero" class="hero"><div class="herotext">
 <p class="kicker">☞ A home for your reading</p>
 <h2>Every book you’ve read, kept in the margins.</h2>
 <p class="lead">Keep a shelf, rate with half stars, write reviews, build lists and see what your friends are reading. Free to join.</p>
@@ -211,7 +212,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
 <dialog id="folkdlg"><h2 id="folktitle"></h2><div id="folklist" class="grid"></div><div class="seg" style="margin-top:16px"><button type="button" class="quiet" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
-<dialog id="pwdlg"><h2>Choose a new password</h2><form id="pwform"><input id="newpw" type="password" placeholder="New password (6+ characters)" aria-label="New password" minlength="6" autocomplete="new-password" required><button>Save password</button></form><p id="pwmsg" class="by" role="status"></p></dialog>
+<dialog id="pwdlg"><h2>Choose a new password</h2><form id="pwform"><input id="curpw" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password"><input id="newpw" type="password" placeholder="New password (6+ characters)" aria-label="New password" minlength="6" autocomplete="new-password" required><button>Save password</button><button id="pwcancel" type="button" class="quiet">Cancel</button></form><p id="pwmsg" class="by" role="status"></p></dialog>
 <dialog id="deldlg"><h2>Delete your account?</h2>
 <p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, comments, likes and follows. <strong>It cannot be undone.</strong></p>
 <p><button id="delexport" type="button" class="quiet">Download a copy of my data first</button></p>
@@ -352,7 +353,7 @@ function stars(it) {
   const paint = n => { filled.style.width = n * 20 + '%'; };
   const hits = el('div');
   for (let n = 0.5; n <= 5; n += 0.5) {
-    const h = btn('', () => { if (!gate()) return; const s = keep(it); s.rating = s.rating === n ? 0 : n; save(); }, { title: n + ' stars' });
+    const h = btn('', () => { if (!gate()) return; const s = keep(it); s.rating = s.rating === n ? 0 : n; save(); syncReviewRating(it.id); }, { title: n + ' stars' });
     h.setAttribute('aria-label', n + ' stars');
     h.onmouseenter = () => paint(n);
     hits.append(h);
@@ -361,6 +362,27 @@ function stars(it) {
   paint(it.rating || 0);
   box.append(filled, hits);
   return box;
+}
+
+// Descriptions: Open Library has them in many languages, so only show ones that read as English
+const EN_WORDS = /^(the|and|of|to|with|his|her|that|this|from|for|by|who|an|it|are|their|he|she|has|been|on|at|but|when|which|its)$/;
+function isEnglish(t) {
+  const w = t.toLowerCase().match(/[\p{L}']+/gu) || [];
+  if (w.length < 8) return /^[\x00-\x7F\u2010-\u2026]*$/.test(t);
+  return w.filter(x => EN_WORDS.test(x)).length / w.length >= 0.12;
+}
+async function englishBlurb(id) {
+  const get = async path => { const r = await fetch('https://openlibrary.org' + id + path); if (!r.ok) throw 0; return r.json(); };
+  const text = d => d.description?.value || d.description || '';
+  const main = text(await get('.json'));
+  if (main && isEnglish(main)) return main;
+  try {
+    const eds = (await get('/editions.json?limit=200')).entries.filter(e => { const t = text(e); return t && isEnglish(t); });
+    const eng = eds.filter(e => (e.languages || []).some(l => l.key === '/languages/eng'));
+    const best = (eng.length ? eng : eds).map(text).sort((a, b) => b.length - a.length)[0];
+    if (best) return best;
+  } catch {}
+  return main ? 'No English description available.' : 'No description available.';
 }
 
 function drawBook() {
@@ -437,8 +459,7 @@ function drawBook() {
   $('book').replaceChildren(cover, info);
   if (!(id in blurbs)) {
     blurbs[id] = 'Loading description…';
-    fetch('https://openlibrary.org' + id + '.json').then(r => { if (!r.ok) throw 0; return r.json(); })
-      .then(d => { blurbs[id] = d.description?.value || d.description || 'No description available.'; })
+    englishBlurb(id).then(t => { blurbs[id] = t; })
       .catch(() => { blurbs[id] = 'The description could not load.'; }).finally(drawBook);
   }
   if (!(id in coverOpts)) {
@@ -739,7 +760,7 @@ async function importGoodreads(file, msg) {
     }
   };
   await Promise.all([work(), work(), work(), work()]);
-  save();
+  save(); welcomeDone('import');
   msg.textContent = `Done. Imported ${made} books` + (unmatched ? `, ${unmatched} of them without a match (added with basic details)` : '') + (dupes ? `, and skipped ${dupes} already in your library` : '') + '.';
 }
 function confirmDlg(title, body, ok) {
@@ -806,11 +827,11 @@ function drawSettings() {
       profile.is_public = pub; profile.bio = b; profile.share_ratings = share.checked; msg.textContent = 'Saved.';
     })), msg,
     el('h2', { textContent: 'Your reading' }), el('div', { className: 'btns' }, btn('View my stats', () => { location.hash = 'stats'; })),
-    el('h2', { textContent: 'Import from Goodreads' }),
+    el('h2', { id: 'importhead', textContent: 'Import from Goodreads' }),
     el('p', { className: 'by', textContent: 'On Goodreads open My Books → Import and export → Export Library, then choose the downloaded file here. Your shelves, ratings and dates come across. Written reviews do not.' }),
     el('div', { className: 'btns' }, file, importBtn), imp,
     el('h2', { textContent: 'Account' }),
-    el('div', { className: 'btns' }, btn('Sign out', signOutFlow, { className: 'quiet' })),
+    el('div', { className: 'btns' }, btn('Change password', () => openPw(true), { className: 'quiet' }), btn('Sign out', signOutFlow, { className: 'quiet' })),
     el('details', { className: 'dz' }, el('summary', { textContent: 'Danger zone' }),
       el('p', { className: 'by', textContent: 'Deleting your account permanently removes your library, lists, reviews and everything else. You will be asked to confirm.' }),
       btn('Delete my account…', openDelete, { className: 'danger' })));
@@ -1014,6 +1035,19 @@ async function saveReview(it, text) {
   refreshReviews();
   return true;
 }
+// When the stars change, update the rating shown on your review too (one at a time, so the last click wins)
+let ratingQueue = Promise.resolve();
+function syncReviewRating(id) {
+  ratingQueue = ratingQueue.then(async () => {
+    if (!ready) return;
+    const rating = saved({ id })?.rating || null;
+    const { data, error } = await db.from('reviews').update({ rating }).match({ user_id: user.id, book_id: id }).select('id');
+    if (error) return say('Could not update the rating on your review: ' + error.message);
+    if (!data.length) return;
+    for (const rows of [bookReviews[id]?.rows, popReviews?.rows]) (rows || []).forEach(r => { if (r.id === data[0].id) r.rating = rating; });
+    render();
+  }).catch(() => {});
+}
 async function deleteReview(r) {
   if (!await confirmDlg('Delete your review?', 'This removes it for everyone and cannot be undone.', 'Delete')) return;
   const { error } = await db.from('reviews').delete().eq('id', r.id);
@@ -1146,7 +1180,36 @@ $('dsave').onclick = () => {
   if (isNew && l.public) logActivity('list', { name: l.name, id: l.id });
 };
 
+// First-time welcome: shown on Home after choosing a username, until every step is done or skipped
+let welcome = null;
+try { welcome = JSON.parse(localStorage.getItem('welcome')); } catch {}
+function setWelcome(w) {
+  welcome = w;
+  try { w ? localStorage.setItem('welcome', JSON.stringify(w)) : localStorage.removeItem('welcome'); } catch {}
+  drawWelcome();
+}
+function welcomeDone(...keys) { if (user && welcome?.user === user.id) setWelcome({ ...welcome, done: [...welcome.done, ...keys] }); }
+const findIn = t => { searchTab = t; render(); $('q').focus(); };
+const WELCOME = [
+  ['book', 'Find a book', 'Search for something you are reading or have loved, and add it to your library.', 'Search books', () => findIn('books'), () => shelf.length > 0],
+  ['import', 'Import from Goodreads', 'Already track your books there? Bring your shelves, ratings and dates with you.', 'Import', () => { aimAt('#importhead'); location.hash = 'settings'; }, () => false],
+  ['follow', 'Follow someone', 'Search for a friend’s username, or click a name on a popular review below.', 'Find readers', () => findIn('readers'), () => following.size > 0]];
+function drawWelcome() {
+  const box = $('welcome');
+  box.hidden = !(ready && profile && welcome?.user === user?.id);
+  if (box.hidden) return;
+  const isDone = ([k, , , , , test]) => welcome.done.includes(k) || test();
+  if (WELCOME.every(isDone)) return setWelcome(null);
+  box.replaceChildren(el('h2', { className: 'title', textContent: 'Welcome, ' + profile.username + '!' }),
+    el('p', { className: 'by', textContent: 'Three ways to get started. Skip any you don’t need.' }),
+    ...WELCOME.map(w => el('div', { className: 'li' }, el('span', { className: 'rank', textContent: isDone(w) ? '✓' : '☞' }),
+      el('div', { className: 'meta' }, el('strong', { textContent: w[1] }), el('span', { textContent: w[2] })),
+      ...(isDone(w) ? [] : [btn(w[3], w[4]), btn('Skip', () => welcomeDone(w[0]))]))),
+    el('div', { className: 'btns', style: 'margin:16px 0 0' }, btn('Skip all', () => setWelcome(null), { className: 'quiet' })));
+}
+
 function render() {
+  drawWelcome();
   $('stabs').replaceChildren(...[['books', 'Books (' + results.length + ')'], ['readers', 'Readers (' + readers.length + ')']]
     .map(([k, t]) => pressed(btn(t, () => { searchTab = k; render(); }), searchTab === k)));
   $('results').hidden = searchTab !== 'books'; $('readers').hidden = searchTab !== 'readers';
@@ -1303,7 +1366,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
-  if (event === 'PASSWORD_RECOVERY' && !$('pwdlg').open) { $('newpw').value = ''; $('pwmsg').textContent = ''; $('pwdlg').showModal(); }
+  if (event === 'PASSWORD_RECOVERY') openPw(false);
 });
 function cooldown(button, sec, text) {
   let left = Math.max(1, Math.ceil(sec));
@@ -1346,12 +1409,24 @@ $('forgot').onclick = async () => {
   if (error) return authFail(error, button);
   cooldown(button, 60, 'If that email has an account, a reset link is on its way. Check your inbox and spam. You can ask for another in {s} seconds.');
 };
+// askCurrent: true from Settings, false when arriving from a reset email
+function openPw(askCurrent) {
+  if ($('pwdlg').open) return;
+  $('curpw').value = $('newpw').value = ''; $('pwmsg').textContent = '';
+  $('curpw').hidden = !askCurrent; $('curpw').required = askCurrent;
+  $('pwdlg').showModal();
+}
+$('pwcancel').onclick = () => $('pwdlg').close();
 $('pwform').onsubmit = async e => {
   e.preventDefault();
   $('pwmsg').textContent = 'Saving…';
+  if (!$('curpw').hidden) {
+    const { error } = await db.auth.signInWithPassword({ email: user.email, password: $('curpw').value });
+    if (error) { $('pwmsg').textContent = error.message === 'Invalid login credentials' ? 'Your current password is not right.' : error.message; return; }
+  }
   const { error } = await db.auth.updateUser({ password: $('newpw').value });
   if (error) { $('pwmsg').textContent = 'Could not save: ' + error.message; return; }
-  $('newpw').value = ''; $('pwdlg').close(); say('Your password has been changed.');
+  $('curpw').value = $('newpw').value = ''; $('pwdlg').close(); say('Your password has been changed.');
 };
 if (/error_code=otp_expired/.test(location.hash)) say('That email link has expired or was already used. Please ask for a new one.');
 $('setupform').onsubmit = async e => {
@@ -1361,6 +1436,7 @@ $('setupform').onsubmit = async e => {
   const { error } = await db.from('profiles').insert({ user_id: user.id, username: name, top5: [] });
   if (error) return ($('setupmsg').textContent = error.code === '23505' ? 'That username is taken. Try another.' : error.message);
   $('setupmsg').textContent = ''; $('newname').value = '';
+  setWelcome({ user: user.id, done: [] });
   afterLogin();
 };
 
