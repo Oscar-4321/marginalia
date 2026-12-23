@@ -229,6 +229,9 @@ const norm = b => { if (!b.status) b.status = b.started ? 'reading' : 'want'; re
 const hasCloud = typeof SUPABASE_URL !== 'undefined' && !!SUPABASE_URL;
 if (hasCloud) try { localStorage.removeItem('shelf'); localStorage.removeItem('lists'); } catch {}
 let shelf = hasCloud ? [] : load('shelf').map(norm), lists = hasCloud ? [] : load('lists');
+let coverPrefs = {};
+if (!hasCloud) try { coverPrefs = JSON.parse(localStorage.getItem('covers')) || {}; } catch {}
+const withCover = b => (coverPrefs[b.id] ? { ...b, cover: coverPrefs[b.id] } : b);
 let results = [], popular = [], popularNote = 'Loading…', tab = 'all', sortBy = 'added';
 const seen = {}, blurbs = {}, coverOpts = {};
 let gemPop = null;
@@ -238,7 +241,7 @@ const saved = b => shelf.find(x => x.id === b.id);
 
 function keep(b) {
   let s = saved(b);
-  if (!s) { const { by, fpage, ...rest } = b; s = { rating: 0, added: today(), ...rest, status: b.status || 'want' }; shelf.push(s); }
+  if (!s) { const { by, fpage, ...rest } = b; s = { rating: 0, added: today(), ...rest, cover: coverPrefs[b.id] || b.cover, status: b.status || 'want' }; shelf.push(s); }
   return s;
 }
 function gate() {
@@ -283,7 +286,7 @@ function actions(it) {
 }
 function remove(it) { shelf = shelf.filter(x => x.id !== it.id); save(); forget(it.id); }
 function bookCard(book) {
-  const it = saved(book) || book;
+  const it = saved(book) || withCover(book);
   seen[it.id] = it;
   return el('div', { className: 'tile' }, el('a', { href: '#book' + it.id }, ...cardParts(it), ...(it.status === 'reading' && it.page ? [el('p', { textContent: 'Page ' + it.page })] : []),
       ...(book.by ? [el('p', { textContent: '@' + book.by + (book.fpage ? ' · p. ' + book.fpage : '') })] : [])), el('div', { className: 'actions' }, ...actions(it)));
@@ -299,7 +302,7 @@ function stars(it) {
   const paint = n => { filled.style.width = n * 20 + '%'; };
   const hits = el('div');
   for (let n = 0.5; n <= 5; n += 0.5) {
-    const h = btn('', () => { if (!gate()) return; const s = keep(it); s.rating = s.rating === n ? 0 : n; if (s.rating < 5) s.loved = false; save(); }, { title: n + ' stars' });
+    const h = btn('', () => { if (!gate()) return; const s = keep(it); s.rating = s.rating === n ? 0 : n; save(); }, { title: n + ' stars' });
     h.setAttribute('aria-label', n + ' stars');
     h.onmouseenter = () => paint(n);
     hits.append(h);
@@ -313,13 +316,13 @@ function stars(it) {
 function drawBook() {
   if (!location.hash.startsWith('#book/')) return;
   const id = location.hash.slice(5);
-  const it = saved({ id }) || seen[id];
-  if (!it) return $('book').replaceChildren('Book not found. Go Home or search for it again.');
-  const mine = saved(it);
+  const base = saved({ id }) || seen[id];
+  if (!base) return $('book').replaceChildren('Book not found. Go Home or search for it again.');
+  const mine = saved(base), it = mine ? base : withCover(base);
   const cover = el(it.cover ? 'img' : 'div', { className: 'cover', alt: '' });
   if (it.cover) cover.src = it.cover.replace('-M.', '-L.');
   const heart = pressed(btn('', () => { if (!gate()) return; const s = keep(it); s.loved = !s.loved; if (s.loved) gemPop = it.id; save(); },
-    { className: 'heart', disabled: !it.loved && it.rating !== 5, title: it.loved || it.rating === 5 ? 'Mark as special' : 'Give this book five stars to mark it special' }), it.loved);
+    { className: 'heart', title: 'Mark as special: a personal favourite, whatever its star rating' }), it.loved);
   heart.innerHTML = GEM + '<span class="gl">Special</span>';
   if (it.loved && gemPop === it.id) { heart.classList.add('pop'); for (let k = 0; k < 8; k++) heart.append(el('span', { className: 'spark', style: '--a:' + k * 45 + 'deg' })); }
   gemPop = null;
@@ -353,22 +356,25 @@ function drawBook() {
   if (mine) info.append(el('div', {}, btn('Remove from library', () => remove(it), { className: 'quiet', style: 'margin-top:20px' })));
   info.append(el('div', { className: 'label', textContent: 'About this book' }), el('p', { textContent: blurbs[id] ?? 'Loading description…' }));
   const opts = coverOpts[id];
-  if (mine && opts && opts.length > 1) {
+  if (opts && opts.length > 1) {
     info.append(el('div', { className: 'label', textContent: 'Choose your cover' }), el('div', { className: 'covers' }, ...opts.map(c => pressedWrap(`https://covers.openlibrary.org/b/id/${c}-M.jpg`, it))));
   }
   info.append(el('div', { className: 'label', id: 'revhead', textContent: 'Reviews' }));
   if (!db) info.append(el('p', { textContent: 'Reviews need accounts to be set up.' }));
   else {
     const rv = bookReviews[id];
-    if (!rv) loadBookReviews(id);
+    if (!rv && !loadingRev.has(id) && !revErr[id]) loadBookReviews(id);
+    const note = el('p', { className: 'by', id: 'revmsg' });
     if (profile) {
       const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review, a note in the margin…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
       ta.oninput = () => { revDraft[id] = ta.value; };
-      info.append(ta, el('div', { className: 'seg' }, btn(rv?.mine ? 'Update review' : 'Post review', () => saveReview(it, ta.value)),
-        ...(rv?.mine ? [btn('Delete review', () => deleteReview(rv.mine), { className: 'quiet' })] : [])));
+      const post = btn(rv?.mine ? 'Update review' : 'Post review', async () => { post.disabled = true; note.textContent = 'Saving…'; if (!await saveReview(it, ta.value)) post.disabled = false; });
+      info.append(ta, el('div', { className: 'seg' }, post, ...(rv?.mine ? [btn('Delete review', () => deleteReview(rv.mine), { className: 'quiet' })] : [])), note);
     } else info.append(el('p', { textContent: 'Sign in to write a review.' }));
-    info.append(el('div', { style: 'margin-top:16px' }, ...(rv ? rv.rows.map(r => reviewCard(r, rv.liked.has(r.id), false)) : [el('p', { textContent: 'Loading reviews…' })]),
-      ...(rv && !rv.rows.length ? [el('p', { textContent: 'No reviews yet.' })] : [])));
+    const list = rv ? rv.rows.map(r => reviewCard(r, rv.liked.has(r.id), false))
+      : revErr[id] ? [el('p', { className: 'by' }, 'Reviews could not load: ' + revErr[id] + ' ', btn('Try again', () => { delete revErr[id]; loadBookReviews(id); drawBook(); }, { className: 'quiet' }))]
+      : [el('p', { textContent: 'Loading reviews…' })];
+    info.append(el('div', { style: 'margin-top:16px' }, ...list, ...(rv && !rv.rows.length ? [el('p', { textContent: 'No reviews yet.' })] : [])));
   }
   $('book').replaceChildren(cover, info);
   if (!(id in blurbs)) {
@@ -377,18 +383,33 @@ function drawBook() {
       .then(d => { blurbs[id] = d.description?.value || d.description || 'No description available.'; })
       .catch(() => { blurbs[id] = 'The description could not load.'; }).finally(drawBook);
   }
-  if (mine && !(id in coverOpts)) {
+  if (!(id in coverOpts)) {
     coverOpts[id] = null;
     fetch('https://openlibrary.org' + id + '/editions.json?limit=40').then(r => { if (!r.ok) throw 0; return r.json(); })
       .then(d => { coverOpts[id] = [...new Set(d.entries.flatMap(e => e.covers || []).filter(c => c > 0))].slice(0, 30); })
       .catch(() => { coverOpts[id] = []; }).finally(drawBook);
   }
 }
+function setCover(it, url) {
+  coverPrefs[it.id] = url;
+  const s = saved(it);
+  if (s) s.cover = url;
+  persistCovers();
+  save();
+}
+async function persistCovers() {
+  if (!hasCloud) { try { localStorage.setItem('covers', JSON.stringify(coverPrefs)); } catch {} }
+  if (!ready) return;
+  const { error } = await db.from('profiles').update({ covers: coverPrefs }).eq('user_id', user.id);
+  if (error) say('Could not save your cover choice: ' + error.message + '. Have you run the updated database.sql?');
+}
 function pressedWrap(url, it) {
-  const b = btn('', () => { keep(it).cover = url; save(); }, { title: 'Use this cover' });
+  const b = btn('', () => setCover(it, url), { title: 'Use this cover' });
   b.append(el('img', { src: url, alt: 'Cover option' }));
   return pressed(b, it.cover === url);
 }
+
+
 
 function addToList(l, it) {
   if (l && !l.items.some(x => x.id === it.id)) { l.items.push({ id: it.id, title: it.title, creator: it.creator, cover: it.cover }); saveLists(); }
@@ -457,7 +478,7 @@ function clearSlot(i) { const a = slotsOf(profile.top5); a[i] = null; setSlots(a
 let pickSlot = 0, pickRes = [], pickMsg = '';
 function openPicker(i) { pickSlot = i; pickRes = []; pickMsg = ''; $('pslot').textContent = i + 1; $('pfilter').value = ''; drawPicker(); $('pickdlg').showModal(); }
 function pickBook(b) {
-  const a = slotsOf(profile.top5), s = saved(b) || b;
+  const a = slotsOf(profile.top5), s = saved(b) || withCover(b);
   a[pickSlot] = snap(s);
   $('pickdlg').close(); logActivity('top5', { book: snap(s) }); setSlots(a);
 }
@@ -492,7 +513,7 @@ async function saveProfile() {
 function syncProfile() {
   if (!profile) return;
   let changed = false;
-  profile.top5 = profile.top5.map(t => { const s = t && saved(t); if (s && s.cover !== t.cover) { changed = true; return snap(s); } return t; });
+  profile.top5 = profile.top5.map(t => { if (!t) return t; const s = saved(t), c = s ? s.cover : coverPrefs[t.id]; if (c && c !== t.cover) { changed = true; return s ? snap(s) : { ...t, cover: c }; } return t; });
   const reading = shelf.filter(b => b.status === 'reading').slice(0, 10).map(b => ({ ...snap(b), fpage: b.page || 0 }));
   if (JSON.stringify(reading) !== JSON.stringify(profile.reading || [])) { profile.reading = reading; changed = true; }
   if (changed) saveProfile();
@@ -810,20 +831,46 @@ async function myLikes(rows) {
   const { data } = await db.from('review_likes').select('review_id').eq('user_id', user.id).in('review_id', rows.map(r => r.id));
   return new Set((data || []).map(x => x.review_id));
 }
+const loadingRev = new Set(), revErr = {}, revN = {};
+let popErr = false;
+async function fetchReviews(filter, limit, key) {
+  const build = cols => filter(db.from('reviews').select(cols)).order('created_at', { ascending: false }).limit(limit);
+  let { data, error } = await build(REV);
+  if (error) {
+    ({ data, error } = await build('*'));
+    if (error) { revErr[key] = error.message; return null; }
+    const ids = [...new Set(data.map(r => r.user_id))];
+    const p = ids.length ? await db.from('profiles').select('user_id,username').in('user_id', ids) : { data: [] };
+    const names = Object.fromEntries((p.data || []).map(x => [x.user_id, x.username]));
+    data = data.map(r => ({ ...r, profiles: names[r.user_id] ? { username: names[r.user_id] } : null }));
+  }
+  delete revErr[key];
+  return data || [];
+}
 async function loadBookReviews(id) {
-  bookReviews[id] = { rows: [], liked: new Set(), mine: null };
-  const { data } = await db.from('reviews').select(REV).eq('book_id', id).order('created_at', { ascending: false }).limit(30);
-  const rows = data || [];
-  bookReviews[id] = { rows, liked: await myLikes(rows), mine: rows.find(r => r.user_id === user?.id) || null };
+  const n = revN[id] = (revN[id] || 0) + 1;
+  loadingRev.add(id);
+  const rows = await fetchReviews(q => q.eq('book_id', id), 30, id);
+  if (revN[id] !== n) return;
+  loadingRev.delete(id);
+  if (rows) bookReviews[id] = { rows, liked: await myLikes(rows), mine: rows.find(r => r.user_id === user?.id) || null };
   if (location.hash === '#book' + id) drawBook();
 }
 async function loadPopular() {
-  const { data } = await db.from('reviews').select(REV).order('created_at', { ascending: false }).limit(40);
-  const rows = (data || []).sort((a, b) => (b.review_likes?.[0]?.count || 0) - (a.review_likes?.[0]?.count || 0)).slice(0, 6);
-  popReviews = { rows, liked: await myLikes(rows) };
+  const all = await fetchReviews(q => q, 40, 'popular');
+  popErr = !all;
+  if (all) {
+    const rows = all.sort((a, b) => (b.review_likes?.[0]?.count || 0) - (a.review_likes?.[0]?.count || 0)).slice(0, 6);
+    popReviews = { rows, liked: await myLikes(rows) };
+  }
   render();
 }
-function refreshReviews() { for (const k in bookReviews) delete bookReviews[k]; render(); loadPopular(); }
+function refreshReviews() {
+  const cur = location.hash.startsWith('#book/') ? location.hash.slice(5) : null;
+  for (const k of Object.keys(bookReviews)) if (k !== cur) delete bookReviews[k];
+  if (cur) loadBookReviews(cur);
+  loadPopular();
+}
 function reviewCard(r, liked, showBook) {
   const n = r.review_likes?.[0]?.count || 0, c = r.comments?.[0]?.count || 0, name = r.profiles?.username;
   if (showBook) seen[r.book_id] = seen[r.book_id] || r.book;
@@ -859,20 +906,31 @@ async function drawComments(r, box) {
     ...(c.user_id === user?.id ? [btn('Delete', async () => { await db.from('comments').delete().eq('id', c.id); drawComments(r, box); }, { className: 'quiet', style: 'padding:0 8px' })] : [btn('Report', () => reportItem('comment', c.id), { className: 'quiet', style: 'padding:0 8px' })]))), form);
 }
 async function saveReview(it, text) {
+  const msg = t => { const m = $('revmsg'); if (m) m.textContent = t; };
   text = text.trim();
-  if (!ready) return say('Sign in to write reviews.');
-  if (!text) return say('Write something first.');
-  const first = !bookReviews[it.id]?.mine;
-  const { error } = await db.from('reviews').upsert({ user_id: user.id, book_id: it.id, book: snap(it), rating: saved(it)?.rating || null, body: text }, { onConflict: 'user_id,book_id' });
-  if (error) return say('Could not post your review: ' + error.message);
+  if (!ready) { msg('Sign in to write reviews.'); return false; }
+  if (!text) { msg('Write something first.'); return false; }
+  const prev = bookReviews[it.id]?.mine;
+  const { data: row, error } = await db.from('reviews').upsert({ user_id: user.id, book_id: it.id, book: snap(it), rating: saved(it)?.rating || null, body: text }, { onConflict: 'user_id,book_id' }).select().single();
+  if (error) { msg('Your review was not saved: ' + error.message); return false; }
   delete revDraft[it.id]; say('');
-  if (first) logActivity('reviewed', { book: snap(it) });
+  const mine = { ...row, profiles: { username: profile.username }, review_likes: prev?.review_likes || [{ count: 0 }], comments: prev?.comments || [{ count: 0 }] };
+  const rv = bookReviews[it.id] || { rows: [], liked: new Set(), mine: null };
+  rv.rows = rv.rows.some(r => r.id === mine.id) ? rv.rows.map(r => (r.id === mine.id ? mine : r)) : [mine, ...rv.rows];
+  rv.mine = mine; bookReviews[it.id] = rv;
+  if (!prev) logActivity('reviewed', { book: snap(it) });
+  drawBook();
   refreshReviews();
+  return true;
 }
 async function deleteReview(r) {
-  if (!confirm('Delete your review?')) return;
-  await db.from('reviews').delete().eq('id', r.id);
-  delete revDraft[r.book_id]; refreshReviews();
+  if (!await confirmDlg('Delete your review?', 'This removes it for everyone and cannot be undone.', 'Delete')) return;
+  const { error } = await db.from('reviews').delete().eq('id', r.id);
+  if (error) { const m = $('revmsg'); if (m) m.textContent = 'Could not delete: ' + error.message; return; }
+  const rv = bookReviews[r.book_id];
+  if (rv) { rv.rows = rv.rows.filter(x => x.id !== r.id); rv.mine = null; }
+  delete revDraft[r.book_id];
+  drawBook(); refreshReviews();
 }
 
 async function logActivity(kind, data) {
@@ -945,7 +1003,7 @@ function drawDraft() {
   $('dres').replaceChildren(...dsearch.map(b => {
     const has = draft.items.some(x => x.id === b.id);
     return el('div', { className: 'li', style: 'cursor:default' }, thumb(b), meta(b),
-      btn(has ? 'Added' : 'Add', () => { if (!has) { draft.items.push(snap(b)); drawDraft(); } }, { disabled: has }));
+      btn(has ? 'Added' : 'Add', () => { if (!has) { draft.items.push(snap(saved(b) || withCover(b))); drawDraft(); } }, { disabled: has }));
   }));
   $('ditems').replaceChildren(...draft.items.map((b, i) => {
     const move = d => { const j = i + d; if (j < 0 || j >= draft.items.length) return; [draft.items[i], draft.items[j]] = [draft.items[j], draft.items[i]]; drawDraft(); };
@@ -1003,7 +1061,7 @@ function render() {
   fill('friends', friendBooks, following.size ? 'Nobody you follow is reading anything right now.' : 'Follow readers to see what they are reading.');
   fill('popular', popular, popularNote);
   $('popreviews').replaceChildren(...(popReviews?.rows || []).map(r => reviewCard(r, popReviews.liked.has(r.id), true)));
-  if (!popReviews?.rows.length) $('popreviews').textContent = popReviews ? 'No reviews yet. Be the first to write one.' : db ? 'Loading…' : 'Reviews need accounts to be set up.';
+  if (!popReviews?.rows.length) $('popreviews').textContent = popErr ? 'Reviews could not load right now.' : popReviews ? 'No reviews yet. Be the first to write one.' : db ? 'Loading…' : 'Reviews need accounts to be set up.';
   $('discover').replaceChildren(...discover.flatMap(d => d.books && !d.books.length ? [] :
     [el('h2', { textContent: d.title }), el('div', { className: 'row' }, ...(d.books ? d.books.map(bookCard) : [el('p', { textContent: 'Loading…' })]))]));
   drawTabs();
@@ -1102,10 +1160,10 @@ function updateAuthUI() {
   if (profile) $('profilelink').href = '#u/' + profile.username;
 }
 async function afterLogin() {
-  const p = await db.from('profiles').select('user_id,username,top5,reading,is_public,bio').eq('user_id', user.id).maybeSingle();
+  const p = await db.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   if (p.error) return say('Could not load your profile: ' + p.error.message + '. Have you run the updated database.sql?');
   if (!p.data) { profile = null; needsName = true; updateAuthUI(); return say('Email verified. Choose a username to finish setting up.'); }
-  profile = p.data; profile.reading = profile.reading || []; profile.is_public = profile.is_public !== false; profile.bio = profile.bio || ''; needsName = false; updateAuthUI();
+  profile = p.data; coverPrefs = profile.covers || {}; profile.reading = profile.reading || []; profile.is_public = profile.is_public !== false; profile.bio = profile.bio || ''; needsName = false; updateAuthUI();
   const [b, l] = await Promise.all([db.from('books').select('data'), db.from('lists').select('data')]);
   if (b.error) return say('Could not load your library: ' + b.error.message);
   const cb = b.data.map(r => norm(r.data)); cb.forEach(x => sent.set(x.id, JSON.stringify(x)));
@@ -1124,22 +1182,39 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   const next = session?.user || null, changed = next?.id !== user?.id;
   user = next;
   if (user) { $('email').value = ''; $('pw').value = ''; }
-  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
+  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
 });
+function cooldown(button, sec, text) {
+  let left = Math.max(1, Math.ceil(sec));
+  button.disabled = true;
+  const tick = () => {
+    if (left <= 0) { button.disabled = false; say(''); return; }
+    say(text.replace('{s}', left)); left--; setTimeout(tick, 1000);
+  };
+  tick();
+}
+function authFail(error, button) {
+  const m = error.message || '', wait = m.match(/after (\d+) seconds?/);
+  if (wait) return cooldown(button, +wait[1], 'For security, please wait {s} seconds before trying again.');
+  if (error.status === 429 || /rate limit/i.test(m)) return cooldown(button, 30, 'Too many attempts just now. Please wait {s} seconds, then try again.');
+  say(m === 'Invalid login credentials' ? 'Wrong email or password.' : m === 'Email not confirmed' ? 'Please verify your email first. Check your inbox.' : m);
+}
 $('account').onsubmit = async e => {
   e.preventDefault();
   if (!db) return say('Accounts are not set up yet. Add your Supabase values to config.js.');
-  const email = $('email').value.trim(), password = $('pw').value;
-  if (e.submitter?.value === 'up') {
+  const email = $('email').value.trim(), password = $('pw').value, button = e.submitter || $('account').querySelector('button');
+  if (button.value === 'up') {
     const options = location.protocol.startsWith('http') ? { emailRedirectTo: location.href.split('#')[0] } : {};
     const { data, error } = await db.auth.signUp({ email, password, options });
-    return say(error ? error.message : data.session ? 'Account created.' : 'Check your email and click the link to verify your account, then sign in.');
+    if (error) return authFail(error, button);
+    if (data.session) return say('Account created.');
+    return cooldown(button, 60, 'Check your email and click the link to verify your account, then sign in. You can ask for another email in {s} seconds.');
   }
   const { error } = await db.auth.signInWithPassword({ email, password });
-  say(error ? (error.message === 'Invalid login credentials' ? 'Wrong email or password.'
-    : error.message === 'Email not confirmed' ? 'Please verify your email first. Check your inbox.' : error.message) : 'Signing in…');
+  if (error) return authFail(error, button);
+  say('Signing in…');
 };
 $('setupform').onsubmit = async e => {
   e.preventDefault();
