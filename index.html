@@ -157,6 +157,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <h2>Every book you’ve read, kept in the margins.</h2>
 <p class="lead">Keep a shelf, rate with half stars, write reviews, build lists and see what your friends are reading. Free to join.</p>
 <form id="account"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (6+ characters)" aria-label="Password" minlength="6" autocomplete="current-password" required><button value="in">Sign in</button><button value="up" class="alt">Create account</button></form>
+<p class="small"><button id="forgot" type="button" class="quiet">Forgotten your password?</button></p>
 <p class="by small">New here? Enter an email and password, then press Create account. We’ll email you a link to verify it, and you’ll pick a username.</p></div>
 <div id="herocovers" class="herocovers" aria-hidden="true"></div></div>
 <div id="features" class="features">
@@ -210,6 +211,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
 <dialog id="folkdlg"><h2 id="folktitle"></h2><div id="folklist" class="grid"></div><div class="seg" style="margin-top:16px"><button type="button" class="quiet" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="pwdlg"><h2>Choose a new password</h2><form id="pwform"><input id="newpw" type="password" placeholder="New password (6+ characters)" aria-label="New password" minlength="6" autocomplete="new-password" required><button>Save password</button></form><p id="pwmsg" class="by" role="status"></p></dialog>
 <dialog id="deldlg"><h2>Delete your account?</h2>
 <p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, comments, likes and follows. <strong>It cannot be undone.</strong></p>
 <p><button id="delexport" type="button" class="quiet">Download a copy of my data first</button></p>
@@ -1301,6 +1303,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
+  if (event === 'PASSWORD_RECOVERY' && !$('pwdlg').open) { $('newpw').value = ''; $('pwmsg').textContent = ''; $('pwdlg').showModal(); }
 });
 function cooldown(button, sec, text) {
   let left = Math.max(1, Math.ceil(sec));
@@ -1332,6 +1335,25 @@ $('account').onsubmit = async e => {
   if (error) return authFail(error, button);
   say('Signing in…');
 };
+// Forgotten password: email a link, which comes back here and opens the new password box
+$('forgot').onclick = async () => {
+  if (!db) return say('Accounts are not set up yet.');
+  const box = $('email');
+  if (!box.value.trim() || !box.checkValidity()) { say('Type your email in the box first, then press Forgotten your password.'); return box.focus(); }
+  const button = $('forgot'); button.disabled = true;
+  const { error } = await db.auth.resetPasswordForEmail(box.value.trim(), { redirectTo: location.href.split('#')[0] });
+  button.disabled = false;
+  if (error) return authFail(error, button);
+  cooldown(button, 60, 'If that email has an account, a reset link is on its way. Check your inbox and spam. You can ask for another in {s} seconds.');
+};
+$('pwform').onsubmit = async e => {
+  e.preventDefault();
+  $('pwmsg').textContent = 'Saving…';
+  const { error } = await db.auth.updateUser({ password: $('newpw').value });
+  if (error) { $('pwmsg').textContent = 'Could not save: ' + error.message; return; }
+  $('newpw').value = ''; $('pwdlg').close(); say('Your password has been changed.');
+};
+if (/error_code=otp_expired/.test(location.hash)) say('That email link has expired or was already used. Please ask for a new one.');
 $('setupform').onsubmit = async e => {
   e.preventDefault();
   const name = $('newname').value.trim().toLowerCase();
