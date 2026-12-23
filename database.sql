@@ -273,3 +273,20 @@ begin
     execute format('create trigger notify after insert on %I for each row execute function public.add_notification()', t);
   end loop;
 end $$;
+
+-- Reviews can be marked as containing spoilers
+alter table reviews add column if not exists spoiler boolean not null default false;
+
+-- Yearly reading goals (private to each reader)
+create table if not exists goals (
+  user_id uuid not null references auth.users on delete cascade,
+  year int not null check (year between 2000 and 2200),
+  target int not null check (target between 1 and 9999),
+  primary key (user_id, year)
+);
+alter table goals enable row level security;
+revoke all on goals from anon, authenticated;
+grant select, insert, update, delete on goals to authenticated;
+drop policy if exists "own goals" on goals;
+create policy "own goals" on goals for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
