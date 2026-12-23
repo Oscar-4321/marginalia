@@ -185,7 +185,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
 <p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows and recent activity.</p>
-<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading and public lists) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your bookmarks are private.</p>
+<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading, public lists, and who you follow and who follows you) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your bookmarks are private.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
 <p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="terms" class="legal"><h2>Terms of use</h2>
@@ -208,6 +208,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div class="label">Your library</div><div id="plist" class="grid"></div>
 <div id="pwrap" hidden><div class="label">Search results</div><div id="pres" class="grid"></div></div>
 <div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="folkdlg"><h2 id="folktitle"></h2><div id="folklist" class="grid"></div><div class="seg" style="margin-top:16px"><button type="button" class="quiet" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
 <dialog id="deldlg"><h2>Delete your account?</h2>
 <p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, comments, likes and follows. <strong>It cannot be undone.</strong></p>
@@ -585,11 +586,14 @@ const extras = {};
 async function loadExtras(p) {
   if (!db || !p.user_id || extras[p.user_id]) return;
   extras[p.user_id] = { likes: [], lists: [] };
-  const [lk, ls] = await Promise.all([db.from('top5_likes').select('user_id').eq('profile_id', p.user_id),
-    db.from('lists').select('data').eq('user_id', p.user_id).eq('is_public', true)]);
+  const [lk, ls, fr, fg] = await Promise.all([db.from('top5_likes').select('user_id').eq('profile_id', p.user_id),
+    db.from('lists').select('data').eq('user_id', p.user_id).eq('is_public', true),
+    db.from('follows').select('profiles!follower!inner(username)').eq('followee', p.user_id),
+    db.from('follows').select('profiles!followee!inner(username)').eq('follower', p.user_id)]);
+  const names = x => x.data && x.data.map(f => f.profiles.username).sort();
   const out = (ls.data || []).map(x => x.data);
   out.forEach(l => { pubLists[l.id] = l; listOwner[l.id] = p.username; });
-  extras[p.user_id] = { likes: (lk.data || []).map(x => x.user_id), lists: out };
+  extras[p.user_id] = { likes: (lk.data || []).map(x => x.user_id), lists: out, followers: names(fr), following: names(fg) };
   if (location.hash === '#stats') drawStats();
   else if (location.hash.startsWith('#u/') && location.hash.slice(3).toLowerCase() === p.username) showProfile(p, !!user && p.user_id === user.id);
 }
@@ -599,6 +603,12 @@ async function likeTop5(p) {
   const { error } = liked ? await q.delete().match({ profile_id: p.user_id, user_id: user.id }) : await q.insert({ profile_id: p.user_id, user_id: user.id });
   if (error) return say(error.message);
   delete extras[p.user_id]; showProfile(p, false);
+}
+function openFolk(title, names) {
+  $('folktitle').textContent = title;
+  $('folklist').replaceChildren(...names.map(n => el('a', { className: 'listcard', href: '#u/' + n, onclick: () => $('folkdlg').close() }, el('strong', { textContent: '@' + n }))));
+  if (!names.length) $('folklist').textContent = 'Nobody here yet.';
+  $('folkdlg').showModal();
 }
 function openSettings() { location.hash = 'settings'; }
 function showProfile(p, own) {
@@ -623,6 +633,9 @@ function showProfile(p, own) {
   $('profile').replaceChildren(
     el('h1', { className: 'ptitle', textContent: p.username + '’s profile' }),
     ...bioNodes,
+    ...(ex.followers && ex.following ? [el('div', { className: 'seg pcenter', style: 'margin-bottom:12px' },
+      btn(ex.followers.length + (ex.followers.length === 1 ? ' follower' : ' followers'), () => openFolk('Followers', ex.followers), { className: 'quiet' }),
+      btn(ex.following.length + ' following', () => openFolk('Following', ex.following), { className: 'quiet' }))] : []),
     el('div', { className: 'seg pcenter' },
       ...(canAct ? [btn(following.has(p.user_id) ? 'Unfollow' : 'Follow', () => toggleFollow(p))] : [])),
     el('h2', { className: 'pcenter', textContent: 'Top 5' }),
@@ -1019,6 +1032,8 @@ async function toggleFollow(p) {
   const { error } = on ? await q.delete().match({ follower: user.id, followee: p.user_id }) : await q.insert({ follower: user.id, followee: p.user_id });
   if (error) return say('Could not update follow: ' + error.message);
   on ? following.delete(p.user_id) : following.add(p.user_id);
+  const flip = (x, k, n) => { if (x?.[k]) x[k] = on ? x[k].filter(y => y !== n) : [...x[k], n].sort(); };
+  flip(extras[p.user_id], 'followers', profile.username); flip(extras[user.id], 'following', p.username);
   if (!on) logActivity('followed', { user: { id: p.user_id, username: p.username } });
   loadFriends(); render();
 }
