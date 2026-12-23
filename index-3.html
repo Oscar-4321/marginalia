@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marginalia</title>
+<meta name="description" content="Keep track of the books you read, rate them, write reviews and share lists.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
+<style>
+:root{--slot:#dcd8d2;--bg:#f7f3ec;--ink:#2a211b;--muted:#7c6f64;--card:#fff;--accent:#8a3b2f;--on:#fff;--line:#e6ddd0}
+:root.dark{--slot:#35302b;color-scheme:dark;--bg:#16120f;--ink:#efe6d8;--muted:#a09282;--card:#211a16;--accent:#e0a85a;--on:#16120f;--line:#3a2f27}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:1040px;margin:0 auto;padding:0 32px}
+header{display:flex;align-items:center;gap:32px;height:72px;border-bottom:1px solid var(--line)}
+h1 a{color:inherit;text-decoration:none}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600}
+h1{font-size:1.7rem;font-style:italic;color:var(--accent);margin:0}
+h2{font-size:1.35rem;margin:36px 0 14px}
+nav{display:flex;gap:24px;flex:1}
+a{color:var(--accent)}nav a{color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--accent)}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,button{font:inherit;font-size:.95rem;border-radius:8px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input{flex:1;min-width:160px}input[type=checkbox]{flex:none;min-width:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{background:var(--accent);border-color:var(--accent);color:var(--on);cursor:pointer}
+#theme,#out,.quiet{background:none;color:var(--muted);border-color:var(--line)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#authbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:24px 0 8px}
+#account{flex:1;max-width:560px}
+p{margin:0 0 8px}#who,#status,#recwhy{color:var(--muted);margin:0}
+#f{margin:16px 0 0}#f input{font-size:1.05rem;padding:12px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px}
+.row{display:flex;gap:20px;overflow-x:auto;padding:4px 4px 14px}.row>*{flex:0 0 150px;min-width:0}
+.tile{position:relative;min-width:0}.tile>a{display:block;color:var(--ink);text-decoration:none}
+.cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--line);border-radius:6px;box-shadow:0 2px 8px #0003;transition:filter .15s}
+.tile h3{font-size:.95rem;line-height:1.3;margin:10px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile p{font-size:.85rem;color:var(--muted);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile:hover .cover,.tile:focus-within .cover{filter:brightness(.5)}
+.actions{position:absolute;top:10px;left:10px;right:10px;display:grid;gap:6px;opacity:0;pointer-events:none;transition:opacity .15s}
+.tile:hover .actions,.tile:focus-within .actions{opacity:1;pointer-events:auto}
+.actions button{font-size:.8rem;padding:5px 8px;background:#fffd;color:#2a211b;border-color:transparent}
+#book{display:flex;gap:40px;align-items:flex-start;margin-top:32px}
+#book>.cover{flex:0 0 240px;width:240px}#book>div{flex:1;min-width:0}
+.title{font:600 2rem/1.2 Georgia,serif;margin:0 0 4px}.by{color:var(--muted);font-size:1.1rem}
+.label{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:20px 0 6px}
+.ratingrow{display:flex;align-items:center;gap:16px}
+.stars{position:relative;display:block;width:max-content;font-size:2.4rem;line-height:1;color:var(--line)}
+.stars span{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--accent)}
+.stars div{position:absolute;inset:0;display:flex}.stars button{flex:1;opacity:0;margin:0;padding:0;border:0;border-radius:0}
+.stars button:focus-visible{opacity:.3}
+.heart{position:relative;display:inline-flex;padding:8px 12px;background:none;color:var(--muted);border-color:var(--line);transition:box-shadow .3s,background .3s}
+.heart .body{fill:none}.heart[aria-pressed=true] .body{fill:url(#gemg)}
+.heart[aria-pressed=true]{color:#8a6d00;background:color-mix(in srgb,#e8c35a 20%,var(--card));border-color:#d4af37;box-shadow:0 0 16px #e8c35a99}
+.heart.pop svg{animation:gem .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gem{0%{transform:scale(.5) rotate(-25deg)}60%{transform:scale(1.4) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+.spark{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#e8c35a;pointer-events:none;animation:spark .7s ease-out forwards}
+@keyframes spark{from{transform:translate(-50%,-50%) rotate(var(--a)) translateX(10px)}to{transform:translate(-50%,-50%) rotate(var(--a)) translateX(36px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.heart.pop svg,.spark{animation:none}}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button:not([aria-pressed=true]){background:none;color:var(--ink);border-color:var(--line)}
+.covers{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 12px}.covers button{flex:0 0 72px;padding:0;background:none;border:2px solid transparent;border-radius:6px}
+.covers button[aria-pressed=true]{border-color:var(--accent)}.covers img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px}
+.listcard{display:flex;flex-direction:column;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}
+.listcard span{color:var(--muted);font-size:.85rem}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.lilist{list-style:none;padding:0;margin:20px 0}
+.li{display:flex;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .rank{flex:0 0 36px;font:600 1.5rem Georgia,serif;color:var(--accent);text-align:center}
+.li img,.li a>div{width:48px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:var(--line);display:block}
+.li .meta{flex:1;min-width:0;display:flex;flex-direction:column}.li .meta span{color:var(--muted);font-size:.9rem}
+.li button{padding:4px 10px;background:none;color:var(--muted);border-color:var(--line)}
+.datebox{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--muted)}
+.top5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;max-width:780px;margin:0 auto}
+.top5 .rank{font:600 1.4rem Georgia,serif;color:var(--accent);margin-bottom:6px}
+.top5 .seg{margin-top:8px;gap:4px}.top5 .seg button{padding:2px 8px;font-size:.8rem}
+.needsname nav{visibility:hidden}.needsname main>:not(#setup):not(#authbar){display:none!important}
+textarea{font:inherit;font-size:.95rem;width:100%;border-radius:8px;padding:10px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:8px 0}
+dialog{width:min(660px,92vw);max-height:86vh;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:24px}
+dialog::backdrop{background:#0009}dialog h2{margin-top:0}dialog .li{cursor:grab}
+.review{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.rhead{display:flex;gap:12px;align-items:baseline}.rbook{display:block;font-weight:600;margin:4px 0}
+.review p{white-space:pre-wrap;margin:8px 0}.review .seg button{padding:2px 10px}
+footer{max-width:1040px;margin:64px auto 0;padding:24px 32px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:var(--muted)}.fnav{display:flex;gap:20px}
+#profilelink{font-weight:600;text-decoration:none;white-space:nowrap}
+.ptitle{font:600 2.4rem/1.2 Georgia,serif;font-style:normal;color:var(--ink);margin:36px 0 12px;text-align:center}
+.pcenter{justify-content:center;text-align:center}
+.legal{max-width:680px}.legal p{margin:0 0 14px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding:20px 24px;background:var(--card);border:1px solid var(--accent);border-radius:14px}
+.banner strong{display:block;font:600 1.25rem Georgia,serif}.banner span{color:var(--muted)}
+.slot .cover{border-radius:14px}.slot .actions{top:10px}
+.cover.empty{display:flex;align-items:center;justify-content:center;font:600 4.5rem Georgia,serif;color:rgba(212,175,55,.45);background:var(--slot);box-shadow:none}
+.arrows{display:flex;gap:4px}.arrows button{flex:1}
+.pickbtn{background:none;border:0;color:var(--ink);text-align:left;padding:0;min-width:0}.pickbtn:hover .cover{filter:brightness(.7)}
+.pickbtn h3{font-size:.9rem;margin:6px 0 0}.pickbtn p{font-size:.8rem;color:var(--muted);margin:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:48px;align-items:start}
+.stack{display:grid;gap:12px;margin-top:16px}
+.bio{text-align:center;max-width:560px;margin:0 auto 16px;color:var(--muted)}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--muted)}
+.stat b{display:block;font:600 2rem Georgia,serif;color:var(--accent)}
+.bar{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:10px;margin:6px 0;font-size:.9rem}
+.bt{background:var(--line);border-radius:6px;height:12px;overflow:hidden}.bf{background:var(--accent);height:100%;border-radius:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1><a href="#home">Marginalia</a></h1>
+<nav><a href="#home">Home</a> <a href="#library">My library</a> <a href="#activity">Goings-on</a> </nav><a id="profilelink" href="#" hidden></a><button id="theme" type="button">Dark mode</button></header>
+<main>
+<div id="authbar"><form id="account"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (6+ characters)" aria-label="Password" minlength="6" autocomplete="current-password" required><button value="in">Sign in</button><button value="up">Create account</button></form>
+<p id="who" role="status"></p></div>
+<section id="setup" hidden><h2>Choose your username</h2><p>This is the name other readers will see. You can't change it later.</p>
+<form id="setupform"><input id="newname" placeholder="Username" aria-label="Username" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores" required><button>Save username</button></form><p id="setupmsg" role="status"></p></section>
+<form id="f"><input id="q" placeholder="Search books, authors or readers" aria-label="Search" required><button>Search</button></form>
+<p id="status" role="status"></p>
+<section id="search"><h2>Search results</h2><div id="stabs" class="tabs"></div><div id="results" class="grid"></div><div id="readers" class="grid"></div></section>
+<section id="home"><h2>Currently reading</h2><div id="reading" class="row"></div>
+<div id="friendsec"><h2>Friends are reading</h2><div id="friends" class="row"></div></div>
+<h2>Popular this week</h2><div id="popular" class="row"></div>
+<h2>Popular reviews</h2><div id="popreviews"></div>
+<div id="discover"></div>
+</section>
+<section id="book"></section>
+<section id="list"></section>
+<section id="profile"></section>
+<section id="activity"><h2>Goings-on</h2><p id="feedmsg" class="by"></p><ol id="feed" class="lilist"></ol></section>
+<section id="library"><div class="cols"><div><h2>My library</h2><div id="tabs" class="tabs"></div><div id="shelf" class="grid"></div></div>
+<aside><h2>My lists</h2><button id="newlistbtn" type="button">Create a list</button><div id="lists" class="stack"></div>
+<h2>Saved lists</h2><div id="savedlists" class="stack"></div></aside></div>
+</section>
+<section id="stats"></section>
+<section id="about" class="legal"><h2>About Marginalia</h2>
+<p>Marginalia is a place to keep track of the books you read, rate and review them, build lists and see what other readers are enjoying. Book details and covers come from Open Library.</p>
+<p>It is an independent project. Contact: [add your contact email here].</p></section>
+<section id="privacy" class="legal"><h2>Privacy</h2>
+<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows and recent activity.</p>
+<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading and public lists) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. Your library, ratings and bookmarks are private, except a rating you include with a review.</p>
+<p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
+<p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. To delete your account and data, contact [add your contact email here].</p></section>
+<section id="terms" class="legal"><h2>Terms of use</h2>
+<p>Marginalia is provided as it is, without guarantees, and may change or stop at any time. Please be respectful: no harassment, hate, spam or unlawful content.</p>
+<p>What you post stays yours, but you allow Marginalia to display it as part of the site. We may remove content or accounts that break these rules. Book data is supplied by Open Library and may contain mistakes.</p></section>
+</main>
+<footer><div class="fnav"><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></div><span>© 2026 Marginalia · Book data from <a href="https://openlibrary.org">Open Library</a></span></footer>
+<dialog id="listdlg"><h2 id="dtitle"></h2>
+<input id="dname" placeholder="List name" aria-label="List name" style="width:100%">
+<textarea id="ddesc" rows="2" maxlength="300" placeholder="Short description (optional)" aria-label="Description"></textarea>
+<label><input id="dranked" type="checkbox"> Ranked list</label> &nbsp; <label><input id="dpublic" type="checkbox"> Public (shown on my profile)</label>
+<div class="label">Add books</div><form onsubmit="return false" style="flex-wrap:nowrap"><input id="dq" placeholder="Search for a book" aria-label="Search for a book"><button id="dgo" type="button">Search</button></form>
+<div id="dres"></div>
+<div class="label">In this list (drag to reorder)</div><ol id="ditems" class="lilist" style="margin:0"></ol>
+<div class="seg" style="margin-top:16px"><button id="dsave" type="button">Save list</button><button id="dcancel" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="setdlg"><h2>Settings</h2>
+<label>Bio <textarea id="sbio" rows="3" maxlength="280" placeholder="A line or two about you and your reading"></textarea></label>
+<label>Who can see my profile <select id="svis" style="padding:8px;border-radius:8px"><option value="public">Everyone (public)</option><option value="private">Only me (private)</option></select></label>
+<p class="by" style="margin-top:12px">A private profile is hidden from search, other readers and the Goings-on feed. Reviews and comments stay visible. Lists are private unless you make them public.</p>
+<div class="seg" style="margin-top:16px"><button id="ssave" type="button">Save</button><button id="sclose" type="button" class="quiet">Close</button></div></dialog>
+<dialog id="recdlg"><h2>Your weekly recommendations</h2><p id="recweek" class="by"></p><p id="recwhy" class="by"></p>
+<div id="recs" class="grid" style="margin-top:16px"></div><div class="seg" style="margin-top:20px"><button id="recclose" type="button" class="quiet">Close</button></div></dialog>
+<dialog id="pickdlg"><h2>Choose a book for slot <span id="pslot"></span></h2>
+<input id="pfilter" placeholder="Filter your library" aria-label="Filter your library" style="width:100%;margin-bottom:16px">
+<div id="plist" class="grid"></div><div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; }
+const btn = (text, fn, props) => el('button', { type: 'button', textContent: text, onclick: fn, ...props });
+const pressed = (b, on) => { b.setAttribute('aria-pressed', !!on); return b; };
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const STATUSES = [['want', 'Want to read'], ['reading', 'Currently reading'], ['read', 'Read'], ['dnf', 'Did not finish']];
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const norm = b => { if (!b.status) b.status = b.started ? 'reading' : 'want'; return b; };
+const hasCloud = typeof SUPABASE_URL !== 'undefined' && !!SUPABASE_URL;
+if (hasCloud) try { localStorage.removeItem('shelf'); localStorage.removeItem('lists'); } catch {}
+let shelf = hasCloud ? [] : load('shelf').map(norm), lists = hasCloud ? [] : load('lists');
+let results = [], popular = [], popularNote = 'Loading…', tab = 'all';
+const seen = {}, blurbs = {}, coverOpts = {};
+let gemPop = null;
+const GEM = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><defs><linearGradient id="gemg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#e8c35a"/><stop offset="1" stop-color="#b8871f"/></linearGradient></defs><path class="body" d="M6 3h12l4 6-10 12L2 9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9 3 7 9l5 12M15 3l2 6-5 12" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" opacity=".7"/></svg>';
+function goReview() { const t = $('revtext') || $('revhead'); t?.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('revtext')?.focus({ preventScroll: true }); }
+const saved = b => shelf.find(x => x.id === b.id);
+
+function keep(b) {
+  let s = saved(b);
+  if (!s) { const { by, fpage, ...rest } = b; s = { rating: 0, ...rest, status: b.status || 'want' }; shelf.push(s); }
+  return s;
+}
+function setStatus(b, st) {
+  const was = saved(b)?.status, s = keep(b), now = today();
+  s.status = st;
+  if (st === 'reading' && !s.started) s.started = now;
+  if (st === 'read' && !s.finished) s.finished = now;
+  save();
+  if (was !== st && st === 'reading') logActivity('started', { book: snap(s) });
+  if (was !== st && st === 'read') logActivity('finished', { book: snap(s) });
+}
+function save() {
+  if (!hasCloud) try { localStorage.setItem('shelf', JSON.stringify(shelf)); } catch { say('This browser could not save your library.'); }
+  render(); upload(); syncProfile();
+}
+function saveLists() {
+  if (!hasCloud) try { localStorage.setItem('lists', JSON.stringify(lists)); } catch { say('This browser could not save your lists.'); }
+  render(); uploadLists();
+}
+
+function cardParts(it) {
+  const img = it.cover ? el('img', { className: 'cover', src: it.cover, alt: '' }) : el('div', { className: 'cover' });
+  return [img, el('h3', { textContent: it.title }), el('p', { textContent: it.creator })];
+}
+function actions(it) {
+  const mine = saved(it), out = [];
+  if (!mine) out.push(btn('Want to read', () => setStatus(it, 'want')));
+  if (!mine || !['reading', 'read'].includes(it.status)) out.push(btn('Start reading', () => setStatus(it, 'reading')));
+  if (mine) out.push(btn('Remove', () => remove(it)));
+  return out;
+}
+function remove(it) { shelf = shelf.filter(x => x.id !== it.id); save(); forget(it.id); }
+function bookCard(book) {
+  const it = saved(book) || book;
+  seen[it.id] = it;
+  return el('div', { className: 'tile' }, el('a', { href: '#book' + it.id }, ...cardParts(it), ...(it.status === 'reading' && it.page ? [el('p', { textContent: 'Page ' + it.page })] : []),
+      ...(book.by ? [el('p', { textContent: '@' + book.by + (book.fpage ? ' · p. ' + book.fpage : '') })] : [])), el('div', { className: 'actions' }, ...actions(it)));
+}
+function fill(id, books, empty) {
+  $(id).replaceChildren(...books.map(bookCard));
+  if (!books.length) $(id).textContent = empty;
+}
+
+function stars(it) {
+  const box = el('div', { className: 'stars', textContent: '★★★★★' });
+  const filled = el('span', { textContent: '★★★★★' });
+  const paint = n => { filled.style.width = n * 20 + '%'; };
+  const hits = el('div');
+  for (let n = 0.5; n <= 5; n += 0.5) {
+    const h = btn('', () => { const s = keep(it); s.rating = s.rating === n ? 0 : n; save(); }, { title: n + ' stars' });
+    h.setAttribute('aria-label', n + ' stars');
+    h.onmouseenter = () => paint(n);
+    hits.append(h);
+  }
+  box.onmouseleave = () => paint(it.rating || 0);
+  paint(it.rating || 0);
+  box.append(filled, hits);
+  return box;
+}
+
+function drawBook() {
+  if (!location.hash.startsWith('#book/')) return;
+  const id = location.hash.slice(5);
+  const it = saved({ id }) || seen[id];
+  if (!it) return $('book').replaceChildren('Book not found. Go Home or search for it again.');
+  const mine = saved(it);
+  const cover = el(it.cover ? 'img' : 'div', { className: 'cover', alt: '' });
+  if (it.cover) cover.src = it.cover.replace('-M.', '-L.');
+  const heart = pressed(btn('', () => { const s = keep(it); s.loved = !s.loved; if (s.loved) gemPop = it.id; save(); },
+    { className: 'heart', title: 'Beyond five stars: a personal favourite' }), it.loved);
+  heart.innerHTML = GEM;
+  if (it.loved && gemPop === it.id) { heart.classList.add('pop'); for (let k = 0; k < 8; k++) heart.append(el('span', { className: 'spark', style: '--a:' + k * 45 + 'deg' })); }
+  gemPop = null;
+  const info = el('div', {},
+    el('h2', { className: 'title', textContent: it.title }), el('p', { className: 'by', textContent: it.creator }),
+    el('div', { className: 'label', textContent: 'Your rating' }),
+    el('div', { className: 'ratingrow' }, stars(it), heart, btn('Review', goReview, { className: 'quiet' }), el('span', { className: 'by', textContent: it.loved ? 'Beyond five stars' : '' })),
+    el('div', { className: 'label', textContent: 'Shelf' }),
+    el('div', { className: 'seg' }, ...STATUSES.map(([k, t]) => pressed(btn(t, () => setStatus(it, k)), mine && it.status === k))));
+  if (mine) {
+    const dateBox = (label, key) => {
+      const i = el('input', { type: 'date', value: (it[key] || '').slice(0, 10) });
+      i.setAttribute('aria-label', label);
+      i.onchange = () => { keep(it)[key] = i.value; save(); };
+      return el('label', { className: 'datebox' }, label, i);
+    };
+    info.append(el('div', { className: 'label', textContent: 'Dates' }),
+      el('div', { className: 'ratingrow' }, dateBox('Started', 'started'), ...(it.status === 'read' ? [dateBox('Finished', 'finished')] : [])));
+    const pg = el('input', { type: 'number', min: 0, value: it.page || '', placeholder: 'Page' });
+    pg.style.maxWidth = '110px'; pg.setAttribute('aria-label', 'Page number');
+    info.append(el('div', { className: 'label', textContent: 'Bookmark' }), el('div', { className: 'ratingrow' }, pg,
+      btn('Save page', () => { const n = parseInt(pg.value, 10); keep(it).page = n > 0 ? n : 0; save(); }),
+      el('span', { className: 'by', textContent: it.page ? 'Bookmarked at page ' + it.page : '' })));
+  }
+  if (lists.length) {
+    const pick = el('select', { ariaLabel: 'List' }, ...lists.map(l => el('option', { value: l.id, textContent: l.name })));
+    pick.setAttribute('aria-label', 'Choose a list');
+    pick.style.cssText = 'padding:8px;border-radius:8px;margin-right:8px';
+    info.append(el('div', { className: 'label', textContent: 'Lists' }), pick, btn('Add to list', () => addToList(lists.find(l => l.id === pick.value), it)));
+  }
+  if (mine) info.append(el('div', {}, btn('Remove from library', () => remove(it), { className: 'quiet', style: 'margin-top:20px' })));
+  info.append(el('div', { className: 'label', textContent: 'About this book' }), el('p', { textContent: blurbs[id] ?? 'Loading description…' }));
+  const opts = coverOpts[id];
+  if (mine && opts && opts.length > 1) {
+    info.append(el('div', { className: 'label', textContent: 'Choose your cover' }), el('div', { className: 'covers' }, ...opts.map(c => pressedWrap(`https://covers.openlibrary.org/b/id/${c}-M.jpg`, it))));
+  }
+  info.append(el('div', { className: 'label', id: 'revhead', textContent: 'Reviews' }));
+  if (!db) info.append(el('p', { textContent: 'Reviews need accounts to be set up.' }));
+  else {
+    const rv = bookReviews[id];
+    if (!rv) loadBookReviews(id);
+    if (profile) {
+      const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
+      ta.oninput = () => { revDraft[id] = ta.value; };
+      info.append(ta, el('div', { className: 'seg' }, btn(rv?.mine ? 'Update review' : 'Post review', () => saveReview(it, ta.value)),
+        ...(rv?.mine ? [btn('Delete review', () => deleteReview(rv.mine), { className: 'quiet' })] : [])));
+    } else info.append(el('p', { textContent: 'Sign in to write a review.' }));
+    info.append(el('div', { style: 'margin-top:16px' }, ...(rv ? rv.rows.map(r => reviewCard(r, rv.liked.has(r.id), false)) : [el('p', { textContent: 'Loading reviews…' })]),
+      ...(rv && !rv.rows.length ? [el('p', { textContent: 'No reviews yet.' })] : [])));
+  }
+  $('book').replaceChildren(cover, info);
+  if (!(id in blurbs)) {
+    blurbs[id] = 'Loading description…';
+    fetch('https://openlibrary.org' + id + '.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+      .then(d => { blurbs[id] = d.description?.value || d.description || 'No description available.'; })
+      .catch(() => { blurbs[id] = 'The description could not load.'; }).finally(drawBook);
+  }
+  if (mine && !(id in coverOpts)) {
+    coverOpts[id] = null;
+    fetch('https://openlibrary.org' + id + '/editions.json?limit=40').then(r => { if (!r.ok) throw 0; return r.json(); })
+      .then(d => { coverOpts[id] = [...new Set(d.entries.flatMap(e => e.covers || []).filter(c => c > 0))].slice(0, 30); })
+      .catch(() => { coverOpts[id] = []; }).finally(drawBook);
+  }
+}
+function pressedWrap(url, it) {
+  const b = btn('', () => { keep(it).cover = url; save(); }, { title: 'Use this cover' });
+  b.append(el('img', { src: url, alt: 'Cover option' }));
+  return pressed(b, it.cover === url);
+}
+
+function addToList(l, it) {
+  if (l && !l.items.some(x => x.id === it.id)) { l.items.push({ id: it.id, title: it.title, creator: it.creator, cover: it.cover }); saveLists(); }
+}
+function drawLists() {
+  $('lists').replaceChildren(...lists.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
+    el('strong', { textContent: l.name }),
+    el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + (l.ranked ? ' · ranked' : '') + (l.public ? ' · public' : ' · private') }))));
+  if (!lists.length) $('lists').textContent = 'No lists yet. Create one above.';
+}
+const pubLists = {}, listOwner = {};
+let savedLists = [], savedIds = new Set();
+async function loadSaved() {
+  if (!ready) { savedLists = []; savedIds = new Set(); return render(); }
+  const sv = await db.from('saved_lists').select('list_id,owner').eq('user_id', user.id);
+  if (sv.error) return;
+  savedIds = new Set(sv.data.map(r => r.list_id));
+  sv.data.forEach(r => { listOwner[r.list_id] = r.owner; });
+  const ls = savedIds.size ? await db.from('lists').select('data').in('list_id', [...savedIds]) : { data: [] };
+  savedLists = (ls.data || []).map(r => r.data);
+  savedLists.forEach(l => { pubLists[l.id] = l; });
+  render();
+}
+async function toggleSave(l) {
+  if (!ready) return say('Sign in to save lists.');
+  const q = db.from('saved_lists'), on = savedIds.has(l.id);
+  const { error } = on ? await q.delete().match({ user_id: user.id, list_id: l.id }) : await q.insert({ user_id: user.id, list_id: l.id, owner: listOwner[l.id] || 'a reader' });
+  if (error) return say(error.message);
+  loadSaved();
+}
+function drawList() {
+  if (!location.hash.startsWith('#list/')) return;
+  const id = location.hash.slice(6), mine = lists.find(x => x.id === id);
+  const l = mine || (pubLists[id] && pubLists[id] !== 'loading' ? pubLists[id] : null);
+  if (!l) {
+    if (pubLists[id] === 'loading') return $('list').replaceChildren('Loading…');
+    if (db && !(id in pubLists)) {
+      pubLists[id] = 'loading';
+      db.from('lists').select('data,user_id').eq('list_id', id).maybeSingle().then(async ({ data }) => {
+        pubLists[id] = data ? data.data : false;
+        if (data) { const o = await db.from('profiles').select('username').eq('user_id', data.user_id).maybeSingle(); if (o.data) listOwner[id] = o.data.username; }
+        if (location.hash === '#list/' + id) drawList();
+      });
+      return $('list').replaceChildren('Loading…');
+    }
+    return $('list').replaceChildren('List not found, or it is private.');
+  }
+  const rows = l.items.map((b, i) => {
+    seen[b.id] = seen[b.id] || b;
+    return el('li', { className: 'li' }, el('span', { className: 'rank', textContent: l.ranked ? i + 1 : '•' }),
+      el('a', { href: '#book' + b.id }, b.cover ? el('img', { src: b.cover, alt: '' }) : el('div')),
+      el('div', { className: 'meta' }, el('strong', { textContent: b.title }), el('span', { textContent: b.creator })));
+  });
+  $('list').replaceChildren(el('h2', { textContent: l.name }), ...(l.description ? [el('p', { className: 'by', textContent: l.description })] : []),
+    ...(!mine ? [el('p', { className: 'by', textContent: 'List by @' + (listOwner[id] || 'a reader') })] : []),
+    ...(!mine && profile ? [el('div', { className: 'seg' }, btn(savedIds.has(l.id) ? 'Remove from saved lists' : 'Save this list', () => toggleSave(l)))] : []),
+    ...(mine ? [el('div', { className: 'seg' }, btn('Edit list', () => openList(l)),
+      btn('Delete list', () => { if (confirm('Delete this list?')) { lists = lists.filter(x => x !== l); saveLists(); forgetList(l.id); location.hash = 'library'; } }, { className: 'quiet' }))] : []),
+    rows.length ? el('ol', { className: 'lilist' }, ...rows) : el('p', { textContent: 'This list is empty.' }));
+}
+const snap = b => ({ id: b.id, title: b.title, creator: b.creator, cover: b.cover });
+const slotsOf = a => Array.from({ length: 5 }, (_, k) => a[k] || null);
+function setSlots(arr) { while (arr.length && !arr[arr.length - 1]) arr.pop(); profile.top5 = arr; saveProfile(); }
+function moveSlot(i, d) { const a = slotsOf(profile.top5), j = i + d; if (j < 0 || j > 4) return; [a[i], a[j]] = [a[j], a[i]]; setSlots(a); }
+function clearSlot(i) { const a = slotsOf(profile.top5); a[i] = null; setSlots(a); }
+let pickSlot = 0;
+function openPicker(i) { pickSlot = i; $('pslot').textContent = i + 1; $('pfilter').value = ''; drawPicker(); $('pickdlg').showModal(); }
+function drawPicker() {
+  const f = $('pfilter').value.trim().toLowerCase(), used = slotsOf(profile.top5).map((x, k) => k !== pickSlot && x ? x.id : null);
+  const list = shelf.filter(b => !used.includes(b.id) && (!f || (b.title + ' ' + b.creator).toLowerCase().includes(f)));
+  $('plist').replaceChildren(...list.map(b => el('button', { type: 'button', className: 'pickbtn', onclick: () => {
+    const a = slotsOf(profile.top5); a[pickSlot] = snap(b);
+    $('pickdlg').close(); logActivity('top5', { book: snap(b) }); setSlots(a);
+  } }, ...cardParts(b))));
+  if (!list.length) $('plist').textContent = shelf.length ? 'No matches.' : 'Add some books to your library first.';
+}
+$('pfilter').oninput = drawPicker;
+$('pclose').onclick = () => $('pickdlg').close();
+async function saveProfile() {
+  render();
+  if (!ready) return;
+  const { error } = await db.from('profiles').update({ top5: profile.top5, reading: profile.reading || [] }).eq('user_id', user.id);
+  if (error) say('Could not save your profile: ' + error.message);
+}
+function syncProfile() {
+  if (!profile) return;
+  let changed = false;
+  profile.top5 = profile.top5.map(t => { const s = t && saved(t); if (s && s.cover !== t.cover) { changed = true; return snap(s); } return t; });
+  const reading = shelf.filter(b => b.status === 'reading').slice(0, 10).map(b => ({ ...snap(b), fpage: b.page || 0 }));
+  if (JSON.stringify(reading) !== JSON.stringify(profile.reading || [])) { profile.reading = reading; changed = true; }
+  if (changed) saveProfile();
+}
+const extras = {};
+async function loadExtras(p) {
+  if (!db || !p.user_id || extras[p.user_id]) return;
+  extras[p.user_id] = { likes: [], lists: [] };
+  const [lk, ls] = await Promise.all([db.from('top5_likes').select('user_id').eq('profile_id', p.user_id),
+    db.from('lists').select('data').eq('user_id', p.user_id).eq('is_public', true)]);
+  const out = (ls.data || []).map(x => x.data);
+  out.forEach(l => { pubLists[l.id] = l; listOwner[l.id] = p.username; });
+  extras[p.user_id] = { likes: (lk.data || []).map(x => x.user_id), lists: out };
+  if (location.hash.slice(3).toLowerCase() === p.username) showProfile(p, !!user && p.user_id === user.id);
+}
+async function likeTop5(p) {
+  if (!ready) return say('Sign in to like a top 5.');
+  const liked = extras[p.user_id]?.likes.includes(user.id), q = db.from('top5_likes');
+  const { error } = liked ? await q.delete().match({ profile_id: p.user_id, user_id: user.id }) : await q.insert({ profile_id: p.user_id, user_id: user.id });
+  if (error) return say(error.message);
+  delete extras[p.user_id]; showProfile(p, false);
+}
+function openSettings() { $('sbio').value = profile.bio || ''; $('svis').value = profile.is_public === false ? 'private' : 'public'; $('setdlg').showModal(); }
+$('sclose').onclick = () => $('setdlg').close();
+$('ssave').onclick = async () => {
+  const pub = $('svis').value === 'public';
+  const bio = $('sbio').value.trim();
+  const { error } = await db.from('profiles').update({ is_public: pub, bio }).eq('user_id', user.id);
+  if (error) return say('Could not save settings: ' + error.message);
+  profile.is_public = pub; profile.bio = bio; $('setdlg').close(); render();
+};
+function showProfile(p, own) {
+  loadExtras(p);
+  const ex = extras[p.user_id] || { likes: [], lists: [] };
+  const slots = slotsOf(p.top5).map((b, i) => {
+    if (b) seen[b.id] = seen[b.id] || b;
+    const acts = !own ? [] : b ? [btn('Change', () => openPicker(i)), btn('Remove', () => clearSlot(i)),
+      el('div', { className: 'arrows' }, btn('←', () => moveSlot(i, -1)), btn('→', () => moveSlot(i, 1)))] : [btn('Add a book', () => openPicker(i))];
+    return el('div', { className: 'tile slot' },
+      b ? el('a', { href: '#book' + b.id }, ...cardParts(b)) : el('div', { className: 'cover empty', textContent: String(i + 1) }),
+      ...(own ? [el('div', { className: 'actions' }, ...acts)] : []));
+  });
+  const canAct = user && profile && p.user_id !== user.id;
+  const pubs = own ? lists.filter(l => l.public) : ex.lists;
+  const likeBtn = btn('♥ ' + ex.likes.length + (ex.likes.length === 1 ? ' like' : ' likes'), () => likeTop5(p), { className: 'quiet', disabled: own });
+  const bioNodes = p.bio ? [el('p', { className: 'bio', textContent: p.bio })] : own ? [el('p', { className: 'bio' }, btn('Add a bio', openSettings, { className: 'quiet' }))] : [];
+  const recBanner = el('div', { className: 'banner' }, el('div', {}, el('strong', { textContent: 'Your weekly recommendations' }),
+    el('span', { textContent: 'Picks chosen from the books you love. A fresh set every Monday.' })), btn('See this week’s picks', openRecs));
+  $('profile').replaceChildren(
+    el('h1', { className: 'ptitle', textContent: p.username + '’s profile' }),
+    ...bioNodes,
+    el('div', { className: 'seg pcenter' },
+      ...(canAct ? [btn(following.has(p.user_id) ? 'Unfollow' : 'Follow', () => toggleFollow(p))] : [])),
+    el('h2', { className: 'pcenter', textContent: 'Top 5' }),
+    el('div', { className: 'top5' }, ...slots),
+    ...(own ? [] : [el('div', { className: 'seg pcenter', style: 'margin-top:16px' }, pressed(likeBtn, user && ex.likes.includes(user.id)))]),
+    ...(own ? [recBanner] : []),
+    ...(p.reading?.length ? [el('h2', { textContent: 'Currently reading' }), el('div', { className: 'row' }, ...p.reading.map(bookCard))] : []),
+    el('h2', { textContent: 'Lists' }),
+    pubs.length ? el('div', { className: 'grid' }, ...pubs.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
+      el('strong', { textContent: l.name }), el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + (l.ranked ? ' · ranked' : '') }))))
+      : el('p', { className: 'by', textContent: 'No public lists yet.' }),
+    ...(own ? [el('div', { className: 'seg pcenter', style: 'margin-top:56px' }, btn('Settings', openSettings, { className: 'quiet' }), btn('Stats', () => { location.hash = 'stats'; }, { className: 'quiet' }), btn('Sign out', () => db.auth.signOut(), { className: 'quiet' }))] : []));
+}
+const profCache = {}, pending = {};
+async function drawProfile() {
+  if (!location.hash.startsWith('#u/')) return;
+  const name = location.hash.slice(3).toLowerCase();
+  if (profile && profile.username === name) return showProfile(profile, true);
+  if (profCache[name]) return showProfile(profCache[name], false);
+  if (!db) return $('profile').replaceChildren('Profiles need accounts to be set up first.');
+  if (pending[name]) return;
+  pending[name] = true;
+  $('profile').replaceChildren('Loading…');
+  const { data, error } = await db.from('profiles').select('user_id,username,top5,reading,is_public,bio').eq('username', name).maybeSingle();
+  delete pending[name];
+  if (error || !data) return $('profile').replaceChildren(error ? 'Could not load this profile.' : 'No public profile found for that username.');
+  profCache[name] = data;
+  if (location.hash.slice(3).toLowerCase() === name) showProfile(data, false);
+}
+
+function drawStats() {
+  if (location.hash !== '#stats') return;
+  const y = String(new Date().getFullYear()), count = st => shelf.filter(b => b.status === st).length;
+  const read = shelf.filter(b => b.status === 'read'), rated = shelf.filter(b => b.rating > 0);
+  const avg = rated.length ? (rated.reduce((a, b) => a + b.rating, 0) / rated.length).toFixed(2) : '–';
+  const tiles = [[read.length, 'Books read'], [read.filter(b => (b.finished || '').startsWith(y)).length, 'Read in ' + y], [count('reading'), 'Reading now'],
+    [count('want'), 'Want to read'], [avg, 'Average rating'], [shelf.filter(b => b.loved).length, 'Beyond five stars']];
+  const bar = (label, n, max) => el('div', { className: 'bar' }, el('span', { textContent: label }),
+    el('div', { className: 'bt' }, el('div', { className: 'bf', style: 'width:' + (max ? n / max * 100 : 0) + '%' })), el('span', { textContent: n }));
+  const months = Array.from({ length: 12 }, (_, m) => read.filter(b => (b.finished || '').startsWith(y + '-' + String(m + 1).padStart(2, '0'))).length);
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dist = Array.from({ length: 10 }, (_, k) => rated.filter(b => b.rating === (k + 1) / 2).length);
+  const auth = {}; read.forEach(b => { auth[b.creator] = (auth[b.creator] || 0) + 1; });
+  const top = Object.entries(auth).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('stats').replaceChildren(el('h2', { textContent: 'Your reading stats' }),
+    ...(profile ? [el('p', {}, el('a', { href: '#u/' + profile.username, textContent: '← Back to your profile' }))] : []),
+    ...(shelf.length ? [] : [el('p', { className: 'by', textContent: 'Add some books to your library and your stats will appear here.' })]),
+    el('div', { className: 'statgrid' }, ...tiles.map(([n, t]) => el('div', { className: 'stat' }, el('b', { textContent: String(n) }), t))),
+    el('h2', { textContent: 'Books finished in ' + y }), ...months.map((n, m) => bar(names[m], n, Math.max(...months))),
+    el('h2', { textContent: 'Your ratings' }), ...dist.map((n, k) => bar('★ ' + (k + 1) / 2, n, Math.max(...dist))),
+    el('h2', { textContent: 'Most-read authors' }), ...(top.length ? top.map(([a, n]) => bar(a.length > 14 ? a.slice(0, 13) + '…' : a, n, top[0][1])) : [el('p', { className: 'by', textContent: 'Finish a book to see this.' })]));
+}
+
+function drawTabs() {
+  const all = [['all', 'All'], ...STATUSES];
+  $('tabs').replaceChildren(...all.map(([k, t]) => pressed(
+    btn(`${t} (${k === 'all' ? shelf.length : shelf.filter(b => b.status === k).length})`, () => { tab = k; render(); }), tab === k)));
+}
+
+// Weekly recommendations
+let recs = [], recNote = '', recKey = '', topics = [];
+const JUNK = /accessible|protected|daisy|in library|large type|lending|overdrive|open library|reading level|new york times|nyt:/;
+const monday = () => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function drawRecs() {
+  $('recweek').textContent = 'Picked for the week of ' + monday().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. A fresh set arrives every Monday.';
+  fill('recs', recs, recNote);
+  $('recwhy').textContent = topics.length ? 'Based on your interest in ' + topics.join(', ') + '.' : '';
+}
+function openRecs() { $('recdlg').showModal(); refreshRecs(); drawRecs(); }
+document.querySelectorAll('.recopen').forEach(b => { b.onclick = openRecs; });
+$('recclose').onclick = () => $('recdlg').close();
+$('recdlg').onclick = e => { if (e.target.closest('a')) $('recdlg').close(); };
+async function refreshRecs() {
+  const liked = shelf.filter(b => b.status !== 'dnf' && (!b.rating || b.rating >= 3))
+    .sort((a, b) => (b.rating || 0) + (b.loved ? 10 : 0) - (a.rating || 0) - (a.loved ? 10 : 0)).slice(0, 5);
+  const key = monday().getTime() + '|' + liked.map(b => b.id + b.rating + b.loved).join();
+  if (key === recKey) return;
+  recKey = key; recs = []; topics = [];
+  if (!liked.length) { recNote = 'Add or rate a few books first and your recommendations will appear here.'; return drawRecs(); }
+  recNote = 'Finding this week’s picks…'; drawRecs();
+  try {
+    const works = await Promise.all(liked.map(b => fetch('https://openlibrary.org' + b.id + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))));
+    const count = {};
+    works.forEach(w => new Set((w.subjects || []).map(x => x.toLowerCase()).filter(x => x.length < 30 && !JUNK.test(x)))
+      .forEach(x => { count[x] = (count[x] || 0) + 1; }));
+    const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    if (!top.length) throw 0;
+    const found = await Promise.all(top.map(t => fetch(olSearch('subject:"' + t + '"', 20, 'rating')).then(r => r.json())));
+    if (key !== recKey) return;
+    const have = new Set(shelf.map(b => b.id)), ids = new Set(), pool = [], rnd = seeded(monday().getTime() / 864e5);
+    found.flatMap(f => f.docs).forEach(d => { if (!have.has(d.key) && !ids.has(d.key)) { ids.add(d.key); pool.push(d); } });
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    recs = pool.slice(0, 10).map(toBook); topics = top;
+    recNote = recs.length ? '' : 'No matches yet. Add more books.';
+  } catch { if (key !== recKey) return; recNote = 'Recommendations could not load. Close this and try again.'; }
+  drawRecs();
+}
+
+// Reviews, friends, activity and the list pop-up
+const REV = '*, profiles(username), review_likes(count), comments(count)';
+const bookReviews = {}, revDraft = {};
+let popReviews = null, following = new Set(), friendBooks = [], actRows = null, genre = '', genreBooks = [], searchTab = 'books', readers = [], searched = false;
+const GENRES = ['fantasy', 'science fiction', 'mystery', 'romance', 'historical fiction', 'horror', 'thriller', 'biography', 'poetry', 'classics', 'adventure', 'humor'];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const newId = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+async function myLikes(rows) {
+  if (!ready || !rows.length) return new Set();
+  const { data } = await db.from('review_likes').select('review_id').eq('user_id', user.id).in('review_id', rows.map(r => r.id));
+  return new Set((data || []).map(x => x.review_id));
+}
+async function loadBookReviews(id) {
+  bookReviews[id] = { rows: [], liked: new Set(), mine: null };
+  const { data } = await db.from('reviews').select(REV).eq('book_id', id).order('created_at', { ascending: false }).limit(30);
+  const rows = data || [];
+  bookReviews[id] = { rows, liked: await myLikes(rows), mine: rows.find(r => r.user_id === user?.id) || null };
+  if (location.hash === '#book' + id) drawBook();
+}
+async function loadPopular() {
+  const { data } = await db.from('reviews').select(REV).order('created_at', { ascending: false }).limit(40);
+  const rows = (data || []).sort((a, b) => (b.review_likes?.[0]?.count || 0) - (a.review_likes?.[0]?.count || 0)).slice(0, 6);
+  popReviews = { rows, liked: await myLikes(rows) };
+  render();
+}
+function refreshReviews() { for (const k in bookReviews) delete bookReviews[k]; render(); loadPopular(); }
+function reviewCard(r, liked, showBook) {
+  const n = r.review_likes?.[0]?.count || 0, c = r.comments?.[0]?.count || 0, name = r.profiles?.username;
+  if (showBook) seen[r.book_id] = seen[r.book_id] || r.book;
+  const comments = el('div', { hidden: true });
+  const like = pressed(btn('♥ ' + n, async () => {
+    if (!ready) return say('Sign in to like reviews.');
+    const q = db.from('review_likes');
+    const { error } = liked ? await q.delete().match({ review_id: r.id, user_id: user.id }) : await q.insert({ review_id: r.id, user_id: user.id });
+    if (error) return say(error.message);
+    refreshReviews();
+  }, { className: 'quiet' }), liked);
+  const toggle = btn('Comments (' + c + ')', () => { comments.hidden = !comments.hidden; if (!comments.hidden) drawComments(r, comments); }, { className: 'quiet' });
+  return el('div', { className: 'review' },
+    el('div', { className: 'rhead' }, el('strong', {}, name ? el('a', { href: '#u/' + name, textContent: '@' + name }) : 'Private reader'),
+      el('span', { className: 'by', textContent: (r.rating ? '★ ' + r.rating + ' · ' : '') + new Date(r.created_at).toLocaleDateString('en-GB') })),
+    ...(showBook ? [el('a', { className: 'rbook', href: '#book' + r.book_id, textContent: r.book.title })] : []),
+    el('p', { textContent: r.body }), el('div', { className: 'seg' }, like, toggle), comments);
+}
+async function drawComments(r, box) {
+  const { data } = await db.from('comments').select('*, profiles(username)').eq('review_id', r.id).order('created_at');
+  const input = el('input', { placeholder: 'Add a comment', maxLength: 500, required: true });
+  const form = el('form', { style: 'margin-top:8px;flex-wrap:nowrap' }, input, el('button', { textContent: 'Post' }));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!ready) return say('Sign in to comment.');
+    const { error } = await db.from('comments').insert({ review_id: r.id, user_id: user.id, body: input.value.trim() });
+    if (error) return say(error.message);
+    drawComments(r, box);
+  };
+  box.replaceChildren(...(data || []).map(c => el('p', { className: 'by', style: 'margin:6px 0' },
+    c.profiles ? el('a', { href: '#u/' + c.profiles.username, textContent: '@' + c.profiles.username }) : 'Private reader', ': ' + c.body + ' ',
+    ...(c.user_id === user?.id ? [btn('Delete', async () => { await db.from('comments').delete().eq('id', c.id); drawComments(r, box); }, { className: 'quiet', style: 'padding:0 8px' })] : []))), form);
+}
+async function saveReview(it, text) {
+  text = text.trim();
+  if (!ready) return say('Sign in to write reviews.');
+  if (!text) return say('Write something first.');
+  const first = !bookReviews[it.id]?.mine;
+  const { error } = await db.from('reviews').upsert({ user_id: user.id, book_id: it.id, book: snap(it), rating: saved(it)?.rating || null, body: text }, { onConflict: 'user_id,book_id' });
+  if (error) return say('Could not post your review: ' + error.message);
+  delete revDraft[it.id]; say('');
+  if (first) logActivity('reviewed', { book: snap(it) });
+  refreshReviews();
+}
+async function deleteReview(r) {
+  if (!confirm('Delete your review?')) return;
+  await db.from('reviews').delete().eq('id', r.id);
+  delete revDraft[r.book_id]; refreshReviews();
+}
+
+async function logActivity(kind, data) {
+  if (!ready || !profile) return;
+  await db.from('activity').insert({ user_id: user.id, kind, data });
+}
+async function toggleFollow(p) {
+  if (!ready) return;
+  const on = following.has(p.user_id), q = db.from('follows');
+  const { error } = on ? await q.delete().match({ follower: user.id, followee: p.user_id }) : await q.insert({ follower: user.id, followee: p.user_id });
+  if (error) return say('Could not update follow: ' + error.message);
+  on ? following.delete(p.user_id) : following.add(p.user_id);
+  loadFriends(); render();
+}
+async function loadFriends() {
+  if (!ready || !following.size) { friendBooks = []; return render(); }
+  const { data } = await db.from('profiles').select('username,reading').in('user_id', [...following]);
+  friendBooks = shuffle((data || []).flatMap(p => (p.reading || []).map(b => ({ ...b, by: p.username })))).slice(0, 14);
+  render();
+}
+let discover = [];
+async function loadDiscover() {
+  genre = GENRES[Math.floor(Math.random() * GENRES.length)];
+  const y = new Date().getFullYear();
+  const defs = [
+    { title: 'Discover: ' + genre, q: 'subject:"' + genre + '"', sort: 'rating', mix: true },
+    { title: 'Short reads', q: 'number_of_pages_median:[1 TO 200] AND language:eng', sort: 'rating', mix: true },
+    { title: 'Timeless classics', q: 'subject:"classic literature"', sort: 'rating', mix: true },
+    { title: 'Most wanted right now', q: 'language:eng', sort: 'want_to_read' },
+    { title: 'New this year', q: `first_publish_year:[${y - 1} TO ${y}] AND language:eng`, sort: 'want_to_read' }];
+  discover = defs.map(d => ({ title: d.title, books: null }));
+  render();
+  defs.forEach(async (d, i) => {
+    try { const docs = (await (await fetch(olSearch(d.q, 20, d.sort))).json()).docs; discover[i].books = (d.mix ? shuffle(docs) : docs).map(toBook); }
+    catch { discover[i].books = []; }
+    render();
+  });
+}
+async function loadActivity() {
+  if (!ready || !following.size) { actRows = []; return render(); }
+  const { data } = await db.from('activity').select('*, profiles(username)').in('user_id', [...following]).order('created_at', { ascending: false }).limit(50);
+  actRows = data || []; render();
+}
+function drawActivity() {
+  const verbs = { started: 'started reading', finished: 'finished', reviewed: 'reviewed', top5: 'added to their top 5:', list: 'created a list' };
+  $('feed').replaceChildren(...(actRows || []).map(a => {
+    const d = a.data || {}, who = a.profiles?.username || 'someone';
+    if (d.book) seen[d.book.id] = seen[d.book.id] || d.book;
+    const target = d.book ? el('a', { href: '#book' + d.book.id, textContent: d.book.title }) : el('a', { href: '#u/' + who, textContent: d.name || 'their profile' });
+    return el('li', { className: 'li' }, el('div', { className: 'meta' },
+      el('span', {}, el('a', { href: '#u/' + who, textContent: '@' + who }), ' ' + (verbs[a.kind] || a.kind) + ' ', target),
+      el('span', { textContent: new Date(a.created_at).toLocaleString('en-GB') })));
+  }));
+  $('feedmsg').textContent = !profile ? 'Sign in to see what readers you follow are up to.'
+    : !following.size ? 'Follow readers (search for them above) and their activity will appear here.'
+    : actRows === null ? 'Loading…' : actRows.length ? '' : 'Nothing yet.';
+}
+
+let draft = null, dsearch = [];
+function openList(l) {
+  draft = l ? { ...l, items: l.items.map(x => ({ ...x })) } : { id: newId(), name: '', description: '', ranked: false, public: false, items: [], isNew: true };
+  dsearch = []; $('dq').value = '';
+  $('dtitle').textContent = l ? 'Edit list' : 'Create a list';
+  $('dname').value = draft.name; $('ddesc').value = draft.description || ''; $('dranked').checked = !!draft.ranked; $('dpublic').checked = !!draft.public;
+  drawDraft(); $('listdlg').showModal();
+}
+function thumb(b) { return el('a', {}, b.cover ? el('img', { src: b.cover, alt: '' }) : el('div')); }
+function drawDraft() {
+  const meta = b => el('div', { className: 'meta' }, el('strong', { textContent: b.title }), el('span', { textContent: b.creator }));
+  $('dres').replaceChildren(...dsearch.map(b => {
+    const has = draft.items.some(x => x.id === b.id);
+    return el('div', { className: 'li', style: 'cursor:default' }, thumb(b), meta(b),
+      btn(has ? 'Added' : 'Add', () => { if (!has) { draft.items.push(snap(b)); drawDraft(); } }, { disabled: has }));
+  }));
+  $('ditems').replaceChildren(...draft.items.map((b, i) => {
+    const move = d => { const j = i + d; if (j < 0 || j >= draft.items.length) return; [draft.items[i], draft.items[j]] = [draft.items[j], draft.items[i]]; drawDraft(); };
+    const li = el('li', { className: 'li', draggable: true }, el('span', { className: 'rank', textContent: draft.ranked ? i + 1 : '⋮⋮' }), thumb(b), meta(b),
+      btn('↑', () => move(-1), { title: 'Move up' }), btn('↓', () => move(1), { title: 'Move down' }),
+      btn('Remove', () => { draft.items.splice(i, 1); drawDraft(); }));
+    li.ondragstart = e => e.dataTransfer.setData('text/plain', i);
+    li.ondragover = e => e.preventDefault();
+    li.ondrop = e => {
+      e.preventDefault();
+      const from = +e.dataTransfer.getData('text/plain');
+      if (from !== i) { draft.items.splice(i, 0, draft.items.splice(from, 1)[0]); drawDraft(); }
+    };
+    return li;
+  }));
+  if (!draft.items.length) $('ditems').textContent = 'No books yet. Search above and press Add.';
+}
+async function searchDraft() {
+  const q = $('dq').value.trim();
+  if (!q) return;
+  try { const r = await fetch(olSearch(q, 8)); dsearch = (await r.json()).docs.map(toBook); }
+  catch { dsearch = []; }
+  drawDraft();
+}
+$('dgo').onclick = searchDraft;
+$('dq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); searchDraft(); } };
+$('dranked').onchange = () => { draft.ranked = $('dranked').checked; drawDraft(); };
+$('newlistbtn').onclick = () => openList(null);
+$('dcancel').onclick = () => $('listdlg').close();
+$('dsave').onclick = () => {
+  draft.name = $('dname').value.trim();
+  if (!draft.name) return $('dname').focus();
+  draft.description = $('ddesc').value.trim(); draft.ranked = $('dranked').checked; draft.public = $('dpublic').checked;
+  const { isNew, ...l } = draft, i = lists.findIndex(x => x.id === l.id);
+  if (i >= 0) lists[i] = l; else lists.push(l);
+  $('listdlg').close(); saveLists();
+  if (isNew) logActivity('list', { name: l.name });
+};
+
+function render() {
+  $('stabs').replaceChildren(...[['books', 'Books (' + results.length + ')'], ['readers', 'Readers (' + readers.length + ')']]
+    .map(([k, t]) => pressed(btn(t, () => { searchTab = k; render(); }), searchTab === k)));
+  $('results').hidden = searchTab !== 'books'; $('readers').hidden = searchTab !== 'readers';
+  fill('results', results, '');
+  $('readers').replaceChildren(...readers.map(r => el('a', { className: 'listcard', href: '#u/' + r.username }, el('strong', { textContent: '@' + r.username }))));
+  if (!readers.length) $('readers').textContent = !searched ? '' : db ? 'No readers found.' : 'Reader search needs accounts to be set up.';
+  fill('reading', shelf.filter(b => b.status === 'reading'), 'Nothing yet. Open a book and choose Currently reading.');
+  $('friendsec').hidden = !profile;
+  fill('friends', friendBooks, following.size ? 'Nobody you follow is reading anything right now.' : 'Follow readers to see what they are reading.');
+  fill('popular', popular, popularNote);
+  $('popreviews').replaceChildren(...(popReviews?.rows || []).map(r => reviewCard(r, popReviews.liked.has(r.id), true)));
+  if (!popReviews?.rows.length) $('popreviews').textContent = popReviews ? 'No reviews yet. Be the first to write one.' : db ? 'Loading…' : 'Reviews need accounts to be set up.';
+  $('discover').replaceChildren(...discover.flatMap(d => d.books && !d.books.length ? [] :
+    [el('h2', { textContent: d.title }), el('div', { className: 'row' }, ...(d.books ? d.books.map(bookCard) : [el('p', { textContent: 'Loading…' })]))]));
+  drawTabs();
+  fill('shelf', tab === 'all' ? shelf : shelf.filter(b => b.status === tab), 'Nothing here yet.');
+  drawLists();
+  $('savedlists').replaceChildren(...savedLists.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
+    el('strong', { textContent: l.name }), el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + ' · by @' + (listOwner[l.id] || 'a reader') }))));
+  if (!savedLists.length) $('savedlists').textContent = 'Lists you save from other readers will appear here.';
+  drawBook(); drawList(); drawProfile(); drawActivity(); drawStats();
+  if ($('recdlg').open) drawRecs();
+}
+
+function show() {
+  const h = location.hash;
+  const page = h.startsWith('#book/') ? 'book' : h.startsWith('#list/') ? 'list' : h.startsWith('#u/') ? 'profile' : ['#library', '#search', '#activity', '#about', '#privacy', '#terms', '#stats'].includes(h) ? h.slice(1) : 'home';
+  for (const id of ['home', 'library', 'search', 'book', 'list', 'profile', 'activity', 'about', 'privacy', 'terms', 'stats']) $(id).hidden = id !== page;
+  const nav = page === 'list' ? 'library' : page === 'profile' ? h.slice(1) : page;
+  document.querySelectorAll('nav a').forEach(a => a.hash === '#' + nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('status').textContent = '';
+  if (page !== 'search') $('q').value = '';
+  if (page === 'activity') loadActivity();
+  drawBook(); drawList(); drawProfile(); drawActivity(); drawStats();
+}
+window.onhashchange = show;
+
+const olSearch = (q, limit = 12, sort = '') => 'https://openlibrary.org/search.json?lang=en&fields=key,title,author_name,cover_i,editions&limit=' + limit + (sort ? '&sort=' + sort : '') + '&q=' + encodeURIComponent(q);
+const toBook = d => {
+  const e = d.editions?.docs?.[0], c = e?.cover_i || d.cover_i;
+  return { id: d.key, type: 'book', title: e?.title || d.title, creator: d.author_name?.[0] || 'Unknown author',
+    cover: c ? `https://covers.openlibrary.org/b/id/${c}-M.jpg` : '', rating: 0 };
+};
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  location.hash = 'search'; show();
+  const q = $('q').value.trim();
+  results = []; readers = []; searched = true; render();
+  $('status').textContent = 'Searching…';
+  let failed = false;
+  try {
+    const res = await fetch(olSearch(q));
+    if (!res.ok) throw 0;
+    results = (await res.json()).docs.map(toBook);
+  } catch { failed = true; }
+  const word = q.replace(/[^\w]/g, '');
+  if (db && word) { const { data } = await db.from('profiles').select('username').ilike('username', '%' + word + '%').limit(20); readers = data || []; }
+  render();
+  $('status').textContent = failed ? 'Book search failed. Check your connection and try again.' : '';
+};
+
+// Accounts and cloud sync
+const db = typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let user = null, profile = null, needsName = false, ready = false, listsOk = true;
+const say = text => { $('who').textContent = text; $('authbar').hidden = !!user && !text; };
+const rowB = b => ({ user_id: user.id, book_id: b.id, data: b });
+const rowL = l => ({ user_id: user.id, list_id: l.id, data: l, is_public: !!l.public });
+async function upload() {
+  if (!ready || !shelf.length) return;
+  const { error } = await db.from('books').upsert(shelf.map(rowB));
+  if (error) say('Could not save to your account: ' + error.message);
+}
+async function uploadLists() {
+  if (!ready || !listsOk || !lists.length) return;
+  const { error } = await db.from('lists').upsert(lists.map(rowL));
+  if (error) say('Lists could not sync: ' + error.message);
+}
+async function forget(id) {
+  if (!ready) return;
+  const { error } = await db.from('books').delete().match({ user_id: user.id, book_id: id });
+  if (error) say('Could not remove from your account: ' + error.message);
+}
+async function forgetList(id) {
+  if (!ready || !listsOk) return;
+  const { error } = await db.from('lists').delete().match({ user_id: user.id, list_id: id });
+  if (error) say('Could not delete the list from your account: ' + error.message);
+}
+function updateAuthUI() {
+  $('account').hidden = !!user; $('authbar').hidden = !!user && !$('who').textContent;
+  $('setup').hidden = !(user && needsName);
+  document.body.classList.toggle('needsname', !!(user && needsName));
+  $('profilelink').hidden = !profile;
+  $('profilelink').textContent = profile ? '@' + profile.username : '';
+  if (profile) $('profilelink').href = '#u/' + profile.username;
+}
+async function afterLogin() {
+  const p = await db.from('profiles').select('user_id,username,top5,reading,is_public,bio').eq('user_id', user.id).maybeSingle();
+  if (p.error) return say('Could not load your profile: ' + p.error.message + '. Have you run the updated database.sql?');
+  if (!p.data) { profile = null; needsName = true; updateAuthUI(); return say('Email verified. Choose a username to finish setting up.'); }
+  profile = p.data; profile.reading = profile.reading || []; profile.is_public = profile.is_public !== false; profile.bio = profile.bio || ''; needsName = false; updateAuthUI();
+  const [b, l] = await Promise.all([db.from('books').select('data'), db.from('lists').select('data')]);
+  if (b.error) return say('Could not load your library: ' + b.error.message);
+  const cb = b.data.map(r => norm(r.data));
+  shelf = [...cb, ...shelf.filter(x => !cb.some(c => c.id === x.id))];
+  listsOk = !l.error;
+  if (listsOk) { const cl = l.data.map(r => r.data); lists = [...cl, ...lists.filter(x => !cl.some(c => c.id === x.id))]; }
+  ready = true;
+  const f = await db.from('follows').select('followee').eq('follower', user.id);
+  following = new Set((f.data || []).map(r => r.followee));
+  for (const k in bookReviews) delete bookReviews[k];
+  loadFriends(); loadPopular(); loadSaved();
+  say(listsOk ? '' : 'Signed in, but lists are not syncing yet. Run the updated database.sql in Supabase.');
+  save(); saveLists();
+}
+if (db) db.auth.onAuthStateChange((event, session) => {
+  const next = session?.user || null, changed = next?.id !== user?.id;
+  user = next;
+  if (user) { $('email').value = ''; $('pw').value = ''; }
+  if (event === 'SIGNED_OUT') { ready = false; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); }
+  else if (user && changed) setTimeout(afterLogin);
+  updateAuthUI();
+});
+$('account').onsubmit = async e => {
+  e.preventDefault();
+  if (!db) return say('Accounts are not set up yet. Add your Supabase values to config.js.');
+  const email = $('email').value.trim(), password = $('pw').value;
+  if (e.submitter?.value === 'up') {
+    const options = location.protocol.startsWith('http') ? { emailRedirectTo: location.href.split('#')[0] } : {};
+    const { data, error } = await db.auth.signUp({ email, password, options });
+    return say(error ? error.message : data.session ? 'Account created.' : 'Check your email and click the link to verify your account, then sign in.');
+  }
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  say(error ? (error.message === 'Invalid login credentials' ? 'Wrong email or password.'
+    : error.message === 'Email not confirmed' ? 'Please verify your email first. Check your inbox.' : error.message) : 'Signing in…');
+};
+$('setupform').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('newname').value.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(name)) return ($('setupmsg').textContent = 'Usernames are 3 to 20 letters, numbers or underscores.');
+  const { error } = await db.from('profiles').insert({ user_id: user.id, username: name, top5: [] });
+  if (error) return ($('setupmsg').textContent = error.code === '23505' ? 'That username is taken. Try another.' : error.message);
+  $('setupmsg').textContent = ''; $('newname').value = '';
+  afterLogin();
+};
+
+function theme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Light mode' : 'Dark mode';
+}
+let dark = false;
+try { dark = localStorage.getItem('theme') === 'dark'; } catch {}
+theme(dark);
+$('theme').onclick = () => { dark = !dark; theme(dark); try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {} };
+
+render(); show();
+if (db) loadPopular();
+loadDiscover();
+fetch('https://openlibrary.org/trending/weekly.json?limit=20')
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { popular = d.works.map(toBook); popularNote = 'No popular books right now.'; })
+  .catch(() => { popularNote = 'Popular books could not load. Refresh to try again.'; })
+  .finally(render);
+</script>
+</body>
+</html>
