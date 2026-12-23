@@ -1,0 +1,201 @@
+-- Safe to run more than once.
+create table if not exists books (
+  user_id uuid not null references auth.users on delete cascade,
+  book_id text not null,
+  data jsonb not null,
+  primary key (user_id, book_id)
+);
+create table if not exists lists (
+  user_id uuid not null references auth.users on delete cascade,
+  list_id text not null,
+  data jsonb not null,
+  primary key (user_id, list_id)
+);
+alter table books enable row level security;
+alter table lists enable row level security;
+grant select, insert, update, delete on books to authenticated;
+grant select, insert, update, delete on lists to authenticated;
+drop policy if exists "own books" on books;
+create policy "own books" on books for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own lists" on lists;
+create policy "own lists" on lists for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Public profiles (usernames and top 5)
+create table if not exists profiles (
+  user_id uuid primary key references auth.users on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  top5 jsonb not null default '[]'
+);
+alter table profiles enable row level security;
+grant select on profiles to anon, authenticated;
+grant insert, update on profiles to authenticated;
+drop policy if exists "profiles are public" on profiles;
+create policy "profiles are public" on profiles for select to anon, authenticated using (true);
+drop policy if exists "add own profile" on profiles;
+create policy "add own profile" on profiles for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "edit own profile" on profiles;
+create policy "edit own profile" on profiles for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Reviews, likes, comments, following and activity
+alter table profiles add column if not exists reading jsonb not null default '[]';
+
+create table if not exists follows (
+  follower uuid not null references profiles(user_id) on delete cascade,
+  followee uuid not null references profiles(user_id) on delete cascade,
+  primary key (follower, followee)
+);
+create table if not exists reviews (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  book_id text not null,
+  book jsonb not null,
+  rating numeric,
+  body text not null check (char_length(body) between 1 and 5000),
+  created_at timestamptz not null default now(),
+  unique (user_id, book_id)
+);
+create table if not exists review_likes (
+  review_id uuid not null references reviews(id) on delete cascade,
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  primary key (review_id, user_id)
+);
+create table if not exists comments (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references reviews(id) on delete cascade,
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create table if not exists activity (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  kind text not null,
+  data jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['follows','reviews','review_likes','comments','activity'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('grant select on %I to anon, authenticated', t);
+    execute format('grant insert, delete on %I to authenticated', t);
+    execute format('drop policy if exists "public read" on %I', t);
+    execute format('create policy "public read" on %I for select to anon, authenticated using (true)', t);
+  end loop;
+end $$;
+grant update on reviews to authenticated;
+
+drop policy if exists "own follows" on follows;
+create policy "own follows" on follows for insert to authenticated with check (auth.uid() = follower);
+drop policy if exists "own unfollow" on follows;
+create policy "own unfollow" on follows for delete to authenticated using (auth.uid() = follower);
+
+drop policy if exists "write own reviews" on reviews;
+create policy "write own reviews" on reviews for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "edit own reviews" on reviews;
+create policy "edit own reviews" on reviews for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "delete own reviews" on reviews;
+create policy "delete own reviews" on reviews for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "like as self" on review_likes;
+create policy "like as self" on review_likes for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "unlike as self" on review_likes;
+create policy "unlike as self" on review_likes for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "comment as self" on comments;
+create policy "comment as self" on comments for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "delete own comments" on comments;
+create policy "delete own comments" on comments for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "log own activity" on activity;
+create policy "log own activity" on activity for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "delete own activity" on activity;
+create policy "delete own activity" on activity for delete to authenticated using (auth.uid() = user_id);
+
+-- Privacy: public/private profiles and lists, top 5 likes
+alter table profiles add column if not exists is_public boolean not null default true;
+alter table lists add column if not exists is_public boolean not null default false;
+
+drop policy if exists "profiles are public" on profiles;
+drop policy if exists "profiles visible" on profiles;
+create policy "profiles visible" on profiles for select to anon, authenticated
+  using (is_public or auth.uid() = user_id);
+
+grant select on lists to anon;
+drop policy if exists "public lists" on lists;
+create policy "public lists" on lists for select to anon, authenticated
+  using (is_public and exists (select 1 from profiles p where p.user_id = lists.user_id));
+
+-- activity is only visible when the person's profile is visible
+drop policy if exists "public read" on activity;
+create policy "public read" on activity for select to anon, authenticated
+  using (exists (select 1 from profiles p where p.user_id = activity.user_id));
+
+create table if not exists top5_likes (
+  profile_id uuid not null references profiles(user_id) on delete cascade,
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  primary key (profile_id, user_id),
+  check (profile_id <> user_id)
+);
+alter table top5_likes enable row level security;
+grant select on top5_likes to anon, authenticated;
+grant insert, delete on top5_likes to authenticated;
+drop policy if exists "public read" on top5_likes;
+create policy "public read" on top5_likes for select to anon, authenticated using (true);
+drop policy if exists "like a top 5" on top5_likes;
+create policy "like a top 5" on top5_likes for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "unlike a top 5" on top5_likes;
+create policy "unlike a top 5" on top5_likes for delete to authenticated using (auth.uid() = user_id);
+
+-- Saved lists (other readers' public lists that you bookmark)
+create table if not exists saved_lists (
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  list_id text not null,
+  owner text not null,
+  primary key (user_id, list_id)
+);
+alter table saved_lists enable row level security;
+grant select, insert, delete on saved_lists to authenticated;
+drop policy if exists "own saved lists" on saved_lists;
+create policy "own saved lists" on saved_lists for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Profile bio
+alter table profiles add column if not exists bio text not null default '' check (char_length(bio) <= 280);
+
+-- Reports on reviews and comments (you read these in the Supabase Table Editor)
+create table if not exists reports (
+  reporter uuid not null references profiles(user_id) on delete cascade,
+  kind text not null check (kind in ('review', 'comment')),
+  target_id uuid not null,
+  reason text not null default '' check (char_length(reason) <= 500),
+  created_at timestamptz not null default now(),
+  primary key (reporter, kind, target_id)
+);
+alter table reports enable row level security;
+grant insert on reports to authenticated;
+drop policy if exists "send reports" on reports;
+create policy "send reports" on reports for insert to authenticated with check (auth.uid() = reporter);
+
+-- Lets a signed-in user delete their own account and everything attached to it
+create or replace function public.delete_my_account() returns void
+language sql security definer set search_path = public, auth as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- Cover choices that stay with you even for books not in your library
+alter table profiles add column if not exists covers jsonb not null default '{}';
+
+-- Remove old Goings-on posts that announced lists which are not public
+delete from activity a
+where a.kind = 'list'
+  and not exists (
+    select 1 from lists l
+    where l.user_id = a.user_id and l.is_public and l.data->>'name' = a.data->>'name');
