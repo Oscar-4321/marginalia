@@ -185,7 +185,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
 <p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, lists, reviews, comments, likes, follows and recent activity.</p>
-<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading and public lists) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. Your library, ratings and bookmarks are private, except a rating you include with a review.</p>
+<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading and public lists) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your bookmarks are private.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
 <p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="terms" class="legal"><h2>Terms of use</h2>
@@ -405,6 +405,10 @@ function drawBook() {
     info.append(el('div', { className: 'label', textContent: 'Lists' }), pick, btn('Add to list', () => addToList(lists.find(l => l.id === pick.value), it)));
   }
   if (mine) info.append(el('div', {}, btn('Remove from library', () => remove(it), { className: 'quiet', style: 'margin-top:20px' })));
+  if (ready && following.size && !(id in friendRates)) loadFriendRates(id);
+  const fr = friendRates[id] || [];
+  if (fr.length) info.append(el('div', { className: 'label', textContent: 'Friends who rated this' }),
+    el('div', { className: 'ratingrow', style: 'flex-wrap:wrap' }, ...fr.map(x => el('span', {}, el('a', { href: '#u/' + x.username, textContent: '@' + x.username }), ' ★ ' + +x.rating))));
   info.append(el('div', { className: 'label', textContent: 'About this book' }), el('p', { textContent: blurbs[id] ?? 'Loading description…' }));
   const opts = coverOpts[id];
   if (opts && opts.length > 1) {
@@ -766,6 +770,7 @@ function drawSettings() {
   const bio = el('textarea', { rows: 3, maxLength: 280, value: profile.bio || '', placeholder: 'A line or two about you and your reading' });
   const vis = el('select', {}, el('option', { value: 'public', textContent: 'Everyone (public)' }), el('option', { value: 'private', textContent: 'Only me (private)' }));
   vis.value = profile.is_public === false ? 'private' : 'public'; vis.style.cssText = 'padding:8px;border-radius:8px';
+  const share = el('input', { type: 'checkbox', checked: profile.share_ratings !== false });
   const msg = el('p', { className: 'by' }), imp = el('p', { className: 'by' }), file = el('input', { type: 'file', accept: '.csv,text/csv' });
   const importBtn = btn('Import', async () => {
     if (!file.files[0]) { imp.textContent = 'Choose your Goodreads CSV file first.'; return; }
@@ -778,11 +783,12 @@ function drawSettings() {
     el('div', { className: 'label', textContent: 'Bio' }), bio,
     el('div', { className: 'label', textContent: 'Who can see my profile' }), vis,
     el('p', { className: 'by', style: 'margin-top:8px', textContent: 'A private profile is hidden from search, other readers and Goings-on. Reviews and comments stay visible. Lists are private unless you make them public.' }),
+    el('label', {}, share, ' Show my star ratings to readers who follow me (public profiles only)'),
     el('div', { className: 'btns' }, btn('Save changes', async () => {
       const pub = vis.value === 'public', b = bio.value.trim();
-      const { error } = await db.from('profiles').update({ is_public: pub, bio: b }).eq('user_id', user.id);
+      const { error } = await db.from('profiles').update({ is_public: pub, bio: b, share_ratings: share.checked }).eq('user_id', user.id);
       if (error) { msg.textContent = 'Could not save: ' + error.message; return; }
-      profile.is_public = pub; profile.bio = b; msg.textContent = 'Saved.';
+      profile.is_public = pub; profile.bio = b; profile.share_ratings = share.checked; msg.textContent = 'Saved.';
     })), msg,
     el('h2', { textContent: 'Your reading' }), el('div', { className: 'btns' }, btn('View my stats', () => { location.hash = 'stats'; })),
     el('h2', { textContent: 'Import from Goodreads' }),
@@ -907,6 +913,14 @@ async function fetchReviews(filter, limit, key) {
   delete revErr[key];
   return data || [];
 }
+let friendRates = {};
+async function loadFriendRates(id) {
+  const cache = friendRates; cache[id] = [];
+  const { data } = await db.rpc('friend_ratings', { book: id });
+  if (cache !== friendRates) return;
+  cache[id] = data || [];
+  if (cache[id].length && location.hash === '#book' + id) { drawBook(); applyScroll(); }
+}
 async function loadBookReviews(id) {
   const n = revN[id] = (revN[id] || 0) + 1;
   loadingRev.add(id);
@@ -1009,6 +1023,7 @@ async function toggleFollow(p) {
   loadFriends(); render();
 }
 async function loadFriends() {
+  friendRates = {};
   if (!ready || !following.size) { friendBooks = []; return render(); }
   const { data } = await db.from('profiles').select('username,reading').in('user_id', [...following]);
   friendBooks = shuffle((data || []).flatMap(p => (p.reading || []).map(b => ({ ...b, by: p.username })))).slice(0, 14);
@@ -1258,7 +1273,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   const next = session?.user || null, changed = next?.id !== user?.id;
   user = next;
   if (user) { $('email').value = ''; $('pw').value = ''; }
-  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
+  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
 });

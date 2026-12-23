@@ -199,3 +199,23 @@ where a.kind = 'list'
   and not exists (
     select 1 from lists l
     where l.user_id = a.user_id and l.is_public and l.data->>'name' = a.data->>'name');
+
+-- Friends who rated this: ratings from people you follow (public profiles that share ratings)
+alter table profiles add column if not exists share_ratings boolean not null default true;
+create or replace function public.friend_ratings(book text)
+returns table (username text, rating numeric)
+language sql stable security definer set search_path = '' as $$
+  select r.username, r.rating from (
+    select p.username,
+      case when jsonb_typeof(b.data->'rating') = 'number' then (b.data->>'rating')::numeric end as rating
+    from public.follows f
+    join public.profiles p on p.user_id = f.followee
+    join public.books b on b.user_id = f.followee and b.book_id = book
+    where f.follower = auth.uid() and p.is_public and p.share_ratings
+  ) r
+  where r.rating > 0 and r.rating <= 5
+  order by r.rating desc, r.username
+  limit 50;
+$$;
+revoke all on function public.friend_ratings(text) from public, anon;
+grant execute on function public.friend_ratings(text) to authenticated;
