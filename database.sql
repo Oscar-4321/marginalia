@@ -328,3 +328,7 @@ create policy "delete own margin notes" on margin_notes for delete to authentica
 -- Margin notes can be reported too
 alter table reports drop constraint if exists reports_kind_check;
 alter table reports add constraint reports_kind_check check (kind in ('review', 'comment', 'note'));
+
+-- Margin notes can be pinned to a profile and marked as spoilers
+alter table margin_notes add column if not exists pinned boolean not null default false;
+alter table margin_notes add column if not exists spoiler boolean not null default false;
