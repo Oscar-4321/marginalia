@@ -152,6 +152,11 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 .nmark{display:block;font:600 1.5rem/1.2 Georgia,serif;color:var(--accent)}.nbody{min-width:0;padding:4px 0}.nbody p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;font-family:Georgia,"Times New Roman",serif}.nbody .nquote{color:var(--muted);font-style:italic;border-left:2px solid var(--line);padding-left:10px}
 .nbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:4px}.nbar button{font-size:.85rem}
 .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin-right:8px}.switch input{appearance:none;-webkit-appearance:none;width:38px;height:22px;padding:0;margin:0;border-radius:11px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}.switch input::after{content:"";position:absolute;left:3px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.switch input:checked{background:var(--accent)}.switch input:checked::after{left:17px}
+.jot,#fab{display:none}#nmore{margin:12px 0}#nmore summary,.copylist+p{cursor:pointer;color:var(--muted)}#nmore .ratingrow{margin-top:10px;flex-wrap:wrap}#notepick{width:100%;padding:10px;margin:0 0 4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+#book{flex-wrap:wrap}#book>.simsec{flex:0 0 100%}
+.pitch{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center;margin-top:40px}body.out .pitch{display:grid}.pitch h2{margin:0 0 12px;font-size:1.8rem;line-height:1.2}.pitch h2::before{display:none}.pitch ul{margin:0;padding-left:1.2em;color:var(--muted)}.pitch li{margin:8px 0}
+.sample{padding:20px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px}.sample .rbook{margin:2px 0 14px}.sample .spoil{padding:8px 14px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);text-align:center;font-family:inherit}
+.copylist{display:grid;gap:8px;margin:12px 0;max-height:46vh;overflow-y:auto}.copylist button{display:flex;gap:12px;text-align:left;background:var(--card);color:var(--ink);border-color:var(--line)}.copylist b{flex:0 0 84px;color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;width:max-content;max-width:min(560px,92vw);padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px #0005;font-size:.95rem}
 .notegrid,#homenotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:8px 24px}.mbook{display:flex;align-items:center;gap:14px;margin:32px 0 14px}.mbook img{width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px}.mbook a{color:var(--ink);text-decoration:none;font:600 1.15rem Georgia,serif}
 #noteform{display:block}#noteform .ratingrow{gap:10px;flex-wrap:wrap}#noteform input[type=number]{flex:0 0 100px;min-width:0}
@@ -171,7 +176,9 @@ nav a[href="#library"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 nav a[href="#marginalia"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4'/%3E%3C/svg%3E")}
 nav a[href="#activity"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.200 .8 3.500 2.600 3.500 5.600'/%3E%3C/svg%3E")}
 body.out nav{display:none}
-body:not(.out){padding-bottom:calc(72px + env(safe-area-inset-bottom))}#toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+body:not(.out):not(.needsname) #fab{display:flex;align-items:center;gap:8px;position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:19;padding:13px 18px;border-radius:28px;font-weight:600;box-shadow:0 4px 16px #0005}
+.pitch{grid-template-columns:minmax(0,1fr);gap:22px}
+body:not(.out){padding-bottom:calc(130px + env(safe-area-inset-bottom))}#toast{bottom:calc(148px + env(safe-area-inset-bottom))}
 body::before{top:61px}#profilelink .uname{display:none}#profilelink .avatar{width:34px;height:34px}
 input,textarea,select,.tabs select{font-size:16px}
 .cols{grid-template-columns:minmax(0,1fr);gap:8px}footer{margin-top:40px;padding:20px 16px}
@@ -181,7 +188,7 @@ input,textarea,select,.tabs select{font-size:16px}
 .row{gap:12px}.row>*{flex:0 0 116px}.rowbtn{display:none}.tile h3{font-size:.88rem;margin-top:8px}.tile p{font-size:.8rem}
 h2{font-size:1.25rem;margin:28px 0 12px}.ptitle{font-size:1.8rem}
 #f{flex-wrap:nowrap}#f input{min-width:0;padding:10px 14px}
-#book{flex-direction:column;gap:20px;align-items:stretch;margin-top:24px}#book>.coverside{flex:none;width:auto}.coverside>.cover{width:150px;margin:0 auto}.coverside>.plain{display:block;margin-left:auto;margin-right:auto}.coverside .covers{justify-content:center;max-height:250px}
+#book{flex-direction:column;flex-wrap:nowrap;gap:20px;align-items:stretch;margin-top:24px}#book>.coverside,#book>.simsec,#book>div{flex:none;width:auto}.coverside>.cover{width:150px;margin:0 auto}.coverside>.plain{display:block;margin-left:auto;margin-right:auto}.coverside .covers{justify-content:center;max-height:250px}
 .title{font-size:1.6rem}.ratingrow{flex-wrap:wrap;gap:10px}.stars{font-size:2.6rem}
 .top5,.top5.view{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px}.top5>*,.top5.view>*{flex:0 0 calc((100% - 24px)/3)}.cover.empty{font-size:2.6rem}
 .recone{flex-direction:column;align-items:center;gap:16px}.recone>a{flex:none;width:140px}.recone>div{width:100%}.recnav{gap:8px}
@@ -198,6 +205,7 @@ dialog{width:94vw;max-width:94vw;max-height:88vh;max-height:88dvh;padding:18px}#
 }
 /* Touch screens have no hover, so covers open with one tap and top 5 buttons sit underneath */
 @media (hover:none){
+.jot{display:block;width:100%;margin-top:8px;padding:7px 4px;font-size:.8rem}
 .actions{display:none}.tile:hover .cover,.tile:focus-within .cover{filter:none}.rowbtn{display:none}
 .slot .actions{display:grid;position:static;opacity:1;pointer-events:auto;margin-top:8px}.slot .actions button,.linkbtn{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 }
@@ -218,11 +226,18 @@ dialog{width:94vw;max-width:94vw;max-height:88vh;max-height:88dvh;padding:18px}#
 <section id="home"><div id="welcome" class="welcome" hidden></div><div id="hero" class="hero"><div class="herotext">
 <p class="kicker">☞ A home for your reading</p>
 <h2>Every book you’ve read, kept in the margins.</h2>
-<p class="lead">Keep a shelf, rate with half stars, write reviews, build lists and see what your friends are reading. Free to join.</p>
+<p class="lead">Keep a shelf, rate with half stars, jot notes in the margins as you read, and see what your friends are reading. Free to join.</p>
 <form id="account"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pw" type="password" placeholder="Password (6+ characters)" aria-label="Password" minlength="6" autocomplete="current-password" required><button value="in">Sign in</button><button value="up" class="alt">Create account</button></form>
 <p class="small"><button id="forgot" type="button" class="quiet">Forgotten your password?</button></p>
 <p class="by small">New here? Enter an email and password, then press Create account. We’ll email you a link to verify it, and you’ll pick a username.</p></div>
 <div id="herocovers" class="herocovers" aria-hidden="true"></div></div>
+<div class="pitch"><div><p class="kicker">✎ Margin notes</p><h2>Scribble in the margins, without spoiling the book.</h2>
+<p class="lead" style="margin-bottom:14px">Marginalia are the notes readers leave in the margins. Yours live here, pinned to the page that prompted them.</p>
+<ul><li>Pin a thought to a page, a few pages or a single line.</li><li>Mark what you loved, what surprised you and what lost you.</li><li>Every note is private until you choose to share it.</li><li>Other readers’ notes stay covered until you reach their page.</li></ul></div>
+<div class="sample"><span class="spoiltag">Example</span><strong class="rbook">Pride and Prejudice</strong>
+<div class="note"><div class="nside"><span class="nmark">♥</span>p. 1<br>line 1</div><div class="nbody"><p class="nquote">“It is a truth universally acknowledged…”</p><p>She is teasing us from the very first sentence.</p></div></div>
+<div class="note"><div class="nside"><span class="nmark">?</span>p. 74</div><div class="nbody"><p>Why is everyone so quick to believe him? Something feels off.</p></div></div>
+<div class="note" style="margin-bottom:0"><div class="nside"><span class="nmark">!</span>p. 183</div><div class="nbody"><p class="spoil">This is further on than you have read.</p></div></div></div></div>
 <div id="features" class="features">
 <div class="feat"><span>📚</span><h3>Track what you read</h3><p>Shelves for want to read, currently reading and read. Bookmark your page and keep your start and finish dates.</p></div>
 <div class="feat"><span>★</span><h3>Rate and review</h3><p>Half stars, written reviews, and a gold Special mark for the books that mean the most to you.</p></div>
@@ -240,6 +255,7 @@ dialog{width:94vw;max-width:94vw;max-height:88vh;max-height:88dvh;padding:18px}#
 <section id="profile"></section>
 <section id="notifications"><h2>Notifications</h2><p id="notemsg" class="by"></p><ol id="notelist" class="lilist"></ol></section>
 <section id="marginalia"><h2>My marginalia</h2><p class="by">Every note you have written in the margins, book by book. To add one, open a book and press “Write in the margin”.</p>
+<button id="mnew" type="button">✎ Write a note</button>
 <div id="marginbox"><input id="mq" type="search" placeholder="Search your notes" aria-label="Search your notes" style="width:100%;margin:12px 0"><div id="mfilter" class="seg"></div></div><div id="mlist"></div></section>
 <section id="activity"><h2>Goings-on</h2><p id="feedmsg" class="by"></p><ol id="feed" class="lilist"></ol></section>
 <section id="library"><div class="cols"><div><h2>My library</h2><div id="tabs" class="tabs"></div><div id="shelf" class="grid"></div></div>
@@ -254,8 +270,9 @@ dialog{width:94vw;max-width:94vw;max-height:88vh;max-height:88dvh;padding:18px}#
 <p><em>Why “Marginalia”?</em> It is the word for the notes readers scribble in the margins of a book. That is the idea here: your reading life, annotated.</p>
 <p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
-<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, reading goal, lists, margin notes, reviews, comments, likes, follows, notifications and recent activity.</p>
+<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, reading goal, lists, margin notes, reviews, comments, likes, follows, blocks, notifications and recent activity.</p>
 <p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading, public lists, and who you follow and who follows you) and your activity are visible to everyone unless you set your profile to private in Settings. Lists and margin notes are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your reading goal are private. The page you are on in books you are currently reading is part of your profile. Private means hidden from other readers: it is still stored in our database, which the site owner can access.</p>
+<p><strong>Blocking.</strong> You can block another reader from their profile. While you are both signed in, neither of you can see the other’s profile, reviews, comments, lists or notes. Anything public can still be seen by someone who is signed out.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
 <p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="terms" class="legal"><h2>Terms of use</h2>
@@ -280,14 +297,17 @@ dialog{width:94vw;max-width:94vw;max-height:88vh;max-height:88dvh;padding:18px}#
 <div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
 <dialog id="folkdlg"><h2 id="folktitle"></h2><div id="folklist" class="grid"></div><div class="seg" style="margin-top:16px"><button type="button" class="quiet" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
+<button id="fab" type="button">✎ Note</button>
+<dialog id="copydlg"><h2>Find your copy</h2><p class="by">Choose the edition you are reading and its page count will be used for your progress.</p><input id="copyq" type="search" placeholder="Search by ISBN, publisher, year or page count" aria-label="Search editions" style="width:100%"><div id="copylist" class="copylist"></div><div class="btns"><button id="copyclose" type="button" class="quiet">Close</button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<dialog id="notedlg"><h2 id="notetitle"></h2><p id="notebook" class="by"></p><form id="noteform">
+<dialog id="notedlg"><h2 id="notetitle"></h2><p id="notebook" class="by"></p><form id="noteform"><select id="notepick" aria-label="Which book?" hidden></select>
 <div id="notemarks" class="seg" style="margin:12px 0"></div>
-<div class="ratingrow"><input id="npage" type="number" min="1" max="99999" placeholder="Page" aria-label="Page"><span class="by">to</span><input id="nend" type="number" min="1" max="99999" placeholder="Page" aria-label="Last page, if more than one"><input id="nplace" maxlength="40" placeholder="Lines or paragraph (optional), e.g. lines 4–9" aria-label="Lines or paragraph"></div>
 <textarea id="nbodytext" rows="4" maxlength="1000" placeholder="Your thought…" aria-label="Your thought"></textarea>
-<textarea id="nquote" rows="2" maxlength="300" placeholder="A short quote you are reacting to (optional)" aria-label="Quote"></textarea>
-<label class="switch"><input id="npublic" type="checkbox"> Public (other readers can see it)</label>
-<label class="chk" style="margin:12px 0 0"><input id="nspoil" type="checkbox"> Contains spoilers (hidden until clicked)</label>
+<div class="ratingrow" style="flex-wrap:wrap"><label class="by" for="npage">Page</label><input id="npage" type="number" min="1" max="99999" inputmode="numeric" placeholder="Page"><label class="switch"><input id="npublic" type="checkbox"> Public</label></div>
+<details id="nmore"><summary>Add lines, a page range, a quote or a spoiler warning</summary>
+<div class="ratingrow"><label class="by" for="nend">To page</label><input id="nend" type="number" min="1" max="99999" inputmode="numeric" placeholder="Page"><input id="nplace" maxlength="40" placeholder="Lines, e.g. lines 4–9" aria-label="Lines or paragraph"></div>
+<textarea id="nquote" rows="2" maxlength="300" placeholder="A short quote you are reacting to" aria-label="Quote"></textarea>
+<label class="chk" style="margin:4px 0 0"><input id="nspoil" type="checkbox"> Contains spoilers (hidden until clicked)</label></details>
 <p id="notemsg2" class="by" role="status" style="margin-top:8px"></p>
 <div class="btns" style="margin-top:12px"><button>Save note</button><button id="notecancel" type="button" class="quiet">Cancel</button></div></form></dialog>
 <dialog id="goaldlg"><h2>Your reading goal</h2><p>How many books would you like to finish in <span id="goalyear"></span>? Only you can see this.</p><form id="goalform"><input id="goaln" type="number" min="1" max="9999" aria-label="Number of books" required><button>Save goal</button><button id="goaldel" type="button" class="quiet">Remove goal</button><button id="goalcancel" type="button" class="quiet">Cancel</button></form><p id="goalmsg" class="by" role="status"></p></dialog>
@@ -321,6 +341,8 @@ function avatar(name, big) {
   a.style.background = name ? `hsl(${h} 38% 40%)` : '#8a817a'; a.setAttribute('aria-hidden', 'true');
   return a;
 }
+// A total lower than the page you are on belongs to a different edition, so it is ignored
+const totalOf = b => (b.pages && b.pages >= (b.page || 0) ? b.pages : 0);
 const starText = n => '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '');
 const progress = (page, total) => { const i = el('i'); i.style.width = Math.min(100, page / total * 100) + '%'; return el('div', { className: 'prog' }, i); };
 // Arrow buttons on rows that scroll sideways
@@ -456,8 +478,9 @@ function bookCard(book) {
   const it = saved(book) || withCover(book);
   seen[it.id] = it;
   return el('div', { className: 'tile' }, el('a', { href: '#book' + it.id }, ...cardParts(it), ...(saved(book) && it.rating ? [el('p', { className: 'mystars', textContent: starText(it.rating), title: 'Your rating: ' + it.rating })] : []),
-      ...(!book.by && saved(book) && it.status === 'reading' && it.page ? [el('p', { textContent: 'Page ' + it.page + (it.pages ? ' of ' + it.pages : '') }), ...(it.pages ? [progress(it.page, it.pages)] : [])] : []),
-      ...(book.by ? [el('p', { textContent: '@' + book.by + (book.fpage ? ' · p. ' + book.fpage : '') }), ...(book.fpage && book.ftotal ? [progress(book.fpage, book.ftotal)] : [])] : [])), el('div', { className: 'actions' }, ...actions(it)));
+      ...(!book.by && saved(book) && it.status === 'reading' && it.page ? [el('p', { textContent: 'Page ' + it.page + (totalOf(it) ? ' of ' + totalOf(it) : '') }), ...(totalOf(it) ? [progress(it.page, it.pages)] : [])] : []),
+      ...(book.by ? [el('p', { textContent: '@' + book.by + (book.fpage ? ' · p. ' + book.fpage : '') }), ...(book.fpage && book.ftotal ? [progress(book.fpage, book.ftotal)] : [])] : [])), el('div', { className: 'actions' }, ...actions(it)),
+    ...(saved(book) && !book.by && it.status === 'reading' ? [btn('✎ Write a note', () => openNote(it), { className: 'jot quiet' })] : []));
 }
 function fill(id, books, empty) {
   $(id).replaceChildren(...books.map(bookCard));
@@ -517,13 +540,69 @@ function genresOf(subjects) {
 async function fetchInfo(ids) {
   const r = await fetch('https://openlibrary.org/search.json?fields=key,first_publish_year,number_of_pages_median,subject&limit=' + ids.length + '&q=' + encodeURIComponent('(' + ids.map(k => 'key:"' + k + '"').join(' OR ') + ')'));
   if (!r.ok) throw 0;
-  (await r.json()).docs.forEach(d => { bookInfo[d.key] = { year: d.first_publish_year, pages: d.number_of_pages_median || 0, genres: genresOf(d.subject) }; });
+  (await r.json()).docs.forEach(d => { bookInfo[d.key] = { year: d.first_publish_year, pages: d.number_of_pages_median || 0, genres: genresOf(d.subject), subjects: d.subject || [] }; });
 }
 function infoLine(id) {
   const i = bookInfo[id];
   if (!i) return [];
-  const t = [i.year ? (i.year < 0 ? -i.year + ' BC' : i.year) : '', i.pages ? i.pages + ' pages' : '', i.genres.join(', ')].filter(Boolean).join(' · ');
+  const t = [i.year ? (i.year < 0 ? -i.year + ' BC' : i.year) : '', i.pages ? 'about ' + i.pages + ' pages' : '', i.genres.join(', ')].filter(Boolean).join(' · ');
   return t ? [el('p', { className: 'by', textContent: t, style: 'font-size:.95rem' })] : [];
+}
+const coverPages = {}, coverNo = url => (url || '').match(/\/id\/(\d+)-/)?.[1];
+// "Find my copy": every edition Open Library knows a page count for
+const copies = {};
+let copyFor = null;
+async function openCopies(it) {
+  copyFor = it; $('copyq').value = ''; drawCopies(); $('copydlg').showModal();
+  if (copies[it.id] || !it.id.startsWith('/works/')) return drawCopies();
+  try {
+    const page = async n => { const r = await fetch('https://openlibrary.org' + it.id + '/editions.json?limit=500&offset=' + n); if (!r.ok) throw 0; return r.json(); };
+    const first = await page(0), rest = await Promise.all([500, 1000, 1500].filter(n => n < first.size).map(n => page(n).catch(() => ({ entries: [] }))));
+    const found = new Map();
+    [first, ...rest].flatMap(x => x.entries).filter(e => e.number_of_pages > 0).forEach(e => {
+      const c = { pages: e.number_of_pages, pub: e.publishers?.[0] || 'Unknown publisher', year: (e.publish_date || '').match(/\d{4}/)?.[0] || '', eng: (e.languages || []).some(l => l.key === '/languages/eng'), isbn: [...(e.isbn_13 || []), ...(e.isbn_10 || [])].join(' ') };
+      const k = c.pages + c.pub + c.year, was = found.get(k);
+      if (was) was.isbn += ' ' + c.isbn; else found.set(k, c);
+    });
+    copies[it.id] = [...found.values()].sort((a, b) => b.eng - a.eng || b.year - a.year);
+  } catch { copies[it.id] = null; }
+  if (copyFor === it) drawCopies(copies[it.id] === null);
+}
+function drawCopies(failed) {
+  const list = copies[copyFor.id], q = $('copyq').value.trim().toLowerCase(), digits = q.replace(/[\s-]/g, '');
+  const at = saved(copyFor)?.page || 0;
+  const hits = (list || []).filter(c => c.pages >= at && (!q || (digits.length > 6 && c.isbn.includes(digits)) || (c.pages + ' ' + c.pub + ' ' + c.year).toLowerCase().includes(q)));
+  $('copylist').replaceChildren(...hits.slice(0, 60).map(c => btn('', () => {
+    keep(copyFor).pages = c.pages; save(); $('copydlg').close(); toast('Your copy is set to ' + c.pages + ' pages.');
+  })));
+  [...$('copylist').children].forEach((b, i) => b.append(el('b', { textContent: hits[i].pages + ' pages' }), el('span', { textContent: hits[i].pub + (hits[i].year ? ', ' + hits[i].year : '') })));
+  if (!hits.length) $('copylist').textContent = failed ? 'Editions could not load. Close this and try again.' : !list && copyFor.id.startsWith('/works/') ? 'Looking up editions…' : 'No match. You can type your page count in the box instead.';
+}
+$('copyq').oninput = () => drawCopies(); $('copyclose').onclick = () => $('copydlg').close();
+// Similar books: shares a genre and the more telling subjects, topped up from the genre if there are too few
+const simBooks = {};
+const DULL = /accessible|protected|daisy|in library|large type|lending|overdrive|open library|open_syllabus|reading level|new york times|nyt:|award|bestseller|reviewed|translation|readers|textbook|fiction$|^fiction|literature|roman|novela|imaginary|general|=|\/|^drama$|^history$/i;
+async function loadSimilar(it) {
+  const id = it.id, info = bookInfo[id]; simBooks[id] = [];
+  const subs = info.subjects.filter(x => x.length < 32 && !DULL.test(x) && /^[\x20-\x7e]+$/.test(x) && !x.includes('"')).slice(0, 8);
+  const genre = Object.keys(GENRE_NAMES).find(k => GENRE_NAMES[k] === info.genres[0]);
+  if (!subs.length && !genre) return;
+  const plain = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), own = [plain(it.title), plain(titleOf(it))];
+  const out = [], have = new Set();
+  const add = async (q, sort) => {
+    const r = await fetch(olSearch(q + ' AND language:eng AND readinglog_count:[150 TO *]', 24, sort)); if (!r.ok) return;
+    (await r.json()).docs.map(toBook).forEach(b => {
+      const t = plain(b.title);
+      if (b.id === id || !b.cover || out.length >= 14 || have.has(t) || own.some(o => o && (t === o || t.startsWith(o + ' ')))) return;
+      have.add(t); out.push(b);
+    });
+  };
+  try {
+    if (subs.length) await add((genre ? 'subject:"' + genre + '" AND ' : '') + '(' + subs.map(x => 'subject:"' + x + '"').join(' OR ') + ')');
+    if (out.length < 8 && genre) await add(info.genres.slice(0, 2).map(g => 'subject:"' + Object.keys(GENRE_NAMES).find(k => GENRE_NAMES[k] === g) + '"').join(' AND '), 'rating');
+  } catch {}
+  simBooks[id] = out;
+  if (out.length && location.hash === '#book' + id) drawBook();
 }
 let coversOpen = '';
 const revSpoil = {}, shownSpoil = new Set();
@@ -551,6 +630,7 @@ function drawBook() {
     el('div', { className: 'ratingrow' }, stars(it), heart, btn('Review', goReview, { className: 'quiet' })),
     el('div', { className: 'label', textContent: 'Shelf' }),
     el('div', { className: 'seg' }, ...STATUSES.map(([k, t]) => pressed(btn(t, () => setStatus(it, k)), mine && it.status === k))));
+  if (db) info.append(...marginSection(it, id));
   if (mine) {
     const dateBox = (label, key) => {
       const i = el('input', { type: 'date', value: (it[key] || '').slice(0, 10) });
@@ -562,12 +642,15 @@ function drawBook() {
       el('div', { className: 'ratingrow' }, dateBox('Started', 'started'), ...(it.status === 'read' ? [dateBox('Finished', 'finished')] : [])));
     const pg = el('input', { type: 'number', min: 0, value: it.page || '', placeholder: 'Page' });
     pg.style.maxWidth = '110px'; pg.setAttribute('aria-label', 'Page number');
-    const tot = el('input', { type: 'number', min: 0, value: it.pages || bookInfo[id]?.pages || '', placeholder: 'Pages', title: 'Change this if your copy has a different number of pages' });
+    const guess = totalOf(it) || [coverPages[id]?.[coverNo(it.cover)], bookInfo[id]?.pages].find(p => p && p >= (it.page || 0)) || '';
+    const tot = el('input', { type: 'number', min: 0, value: guess, placeholder: 'Total', title: 'Change this if your copy has a different number of pages' });
     tot.style.maxWidth = '110px'; tot.setAttribute('aria-label', 'Total pages');
     const num = i => Math.max(0, parseInt(i.value, 10) || 0);
     info.append(el('div', { className: 'label', textContent: 'Reading progress' }), el('div', { className: 'ratingrow' }, pg, el('span', { className: 'by', textContent: 'of' }), tot,
-      btn('Save page', () => { const s = keep(it); s.page = num(pg); s.pages = num(tot); save(); })));
-    if (it.page && it.pages) {
+      btn('Save page', () => { const s = keep(it); s.page = num(pg); s.pages = num(tot) >= s.page ? num(tot) : 0; save(); }),
+      btn('Find my copy', () => openCopies(it), { className: 'plain' })));
+    if (it.page && !guess) info.append(el('p', { className: 'by', style: 'font-size:.9rem;margin-top:6px', textContent: 'You are past the last page of the edition we know about. Type how many pages your copy has, or press “Find my copy”.' }));
+    if (it.page && totalOf(it)) {
       const bar = progress(it.page, it.pages); bar.style.maxWidth = '420px';
       info.append(bar, el('p', { className: 'by', style: 'font-size:.9rem;margin-top:4px', textContent: Math.min(100, Math.round(it.page / it.pages * 100)) + '% read' }));
     }
@@ -591,7 +674,6 @@ function drawBook() {
     side.append(btn(open ? 'Done' : 'Change cover', () => { coversOpen = open ? '' : id; drawBook(); }, { className: 'plain', style: 'margin-top:10px' }));
     if (open) side.append(el('div', { className: 'covers' }, ...opts.map(c => pressedWrap(`https://covers.openlibrary.org/b/id/${c}-M.jpg`, it))));
   }
-  if (db) info.append(...marginSection(it, id));
   info.append(el('div', { className: 'label', id: 'revhead', textContent: 'Reviews' }));
   if (!db) info.append(el('p', { textContent: 'Reviews need accounts to be set up.' }));
   else {
@@ -611,7 +693,10 @@ function drawBook() {
     info.append(el('div', { style: 'margin-top:16px' }, ...list, ...(rv && !rv.rows.length ? [el('p', { textContent: 'No reviews yet.' })] : [])));
   }
   const at = $('book').querySelector('.covers')?.scrollTop || 0;
-  $('book').replaceChildren(side, info);
+  const simAt = $('book').querySelector('.simsec .row')?.scrollLeft || 0, sim = simBooks[id] || [];
+  $('book').replaceChildren(side, info, ...(sim.length ? [el('div', { className: 'simsec' }, el('h2', { textContent: 'Similar books' }), el('div', { className: 'row' }, ...sim.map(bookCard)))] : []));
+  if (sim.length) { dressRows(); $('book').querySelector('.simsec .row').scrollLeft = simAt; }
+  if (bookInfo[id] && !(id in simBooks)) loadSimilar(it);
   if (at && side.querySelector('.covers')) side.querySelector('.covers').scrollTop = at;
   if (!(id in bookInfo) && id.startsWith('/works/')) { bookInfo[id] = null; fetchInfo([id]).catch(() => {}).finally(drawBook); }
   if (!(id in blurbs)) {
@@ -623,6 +708,7 @@ function drawBook() {
     coverOpts[id] = null;
     fetch('https://openlibrary.org' + id + '/editions.json?limit=40').then(r => { if (!r.ok) throw 0; return r.json(); })
       .then(d => {
+        coverPages[id] = Object.fromEntries(d.entries.filter(e => e.number_of_pages).flatMap(e => (e.covers || []).map(c => [c, e.number_of_pages])));
         coverOpts[id] = [...new Set(d.entries.flatMap(e => e.covers || []).filter(c => c > 0))].slice(0, 30);
         if (!enTitle.has(id)) { const e = d.entries.find(x => x.title && (x.languages || []).some(l => l.key === '/languages/eng')); if (e) { enTitle.set(id, e.title); applyTitles(); } }
       })
@@ -758,7 +844,7 @@ function syncProfile() {
     if ((cover && cover !== t.cover) || title !== t.title) { changed = true; return { ...t, ...(s ? snap(s) : {}), cover: cover || t.cover, title }; }
     return t;
   });
-  const reading = shelf.filter(b => b.status === 'reading').slice(0, 10).map(b => ({ ...snap(b), fpage: b.page || 0, ftotal: b.pages || 0 }));
+  const reading = shelf.filter(b => b.status === 'reading').slice(0, 10).map(b => ({ ...snap(b), fpage: b.page || 0, ftotal: totalOf(b) }));
   if (JSON.stringify(reading) !== JSON.stringify(profile.reading || [])) { profile.reading = reading; changed = true; }
   if (changed) saveProfile();
 }
@@ -813,6 +899,7 @@ function showProfile(p, own) {
   const bioNodes = p.bio ? [el('p', { className: 'bio', textContent: p.bio })] : own ? [el('p', { className: 'bio' }, btn('Add a bio', openSettings, { className: 'quiet' }))] : [];
   const recBanner = el('div', { className: 'banner' }, el('div', {}, el('strong', { textContent: 'Your weekly recommendations' }),
     el('span', { textContent: 'Picks chosen from the books you love. A fresh set every Monday.' })), btn('See this week’s picks', openRecs));
+  const blockBtn = canAct ? [el('div', { className: 'seg pcenter', style: 'margin-top:48px' }, btn('Block @' + p.username, () => blockReader(p), { className: 'plain' }))] : [];
   $('profile').replaceChildren(
     el('div', { style: 'text-align:center;margin-top:32px' }, avatar(p.username, true)),
     el('h1', { className: 'ptitle', style: 'margin-top:12px', textContent: p.username + '’s profile' }),
@@ -832,7 +919,7 @@ function showProfile(p, own) {
     pubs.length ? el('div', { className: 'grid' }, ...pubs.map(l => el('a', { className: 'listcard', href: '#list/' + l.id },
       el('strong', { textContent: l.name }), el('span', { textContent: l.items.length + (l.items.length === 1 ? ' book' : ' books') + (l.ranked ? ' · ranked' : '') }))))
       : el('p', { className: 'by', textContent: 'No public lists yet.' }),
-    ...(own ? [el('div', { className: 'seg pcenter', style: 'margin-top:56px' }, btn('Settings', openSettings, { className: 'quiet' }))] : []));
+    ...(own ? [el('div', { className: 'seg pcenter', style: 'margin-top:56px' }, btn('Settings', openSettings, { className: 'quiet' }))] : []), ...blockBtn);
   dressRows(); applyScroll();
 }
 const profCache = {}, pending = {};
@@ -977,6 +1064,7 @@ function drawSettings() {
     try { await importGoodreads(file.files[0], imp); } catch { imp.textContent = 'Something went wrong reading that file.'; }
     importBtn.disabled = false;
   });
+  const blockedBox = el('div', {}, el('p', { className: 'by', textContent: 'Loading…' })); drawBlocked(blockedBox);
   box.replaceChildren(
     el('div', { className: 'pagehead' }, el('h2', { textContent: 'Settings' }), el('a', { href: '#u/' + profile.username, textContent: 'Back to your profile' })),
     el('div', { className: 'label', textContent: 'Bio' }), bio,
@@ -993,6 +1081,7 @@ function drawSettings() {
     el('h2', { id: 'importhead', textContent: 'Import from Goodreads' }),
     el('p', { className: 'by', textContent: 'On Goodreads open My Books → Import and export → Export Library, then choose the downloaded file here. Your shelves, ratings and dates come across. Written reviews do not.' }),
     el('div', { className: 'btns' }, file, importBtn), imp,
+    el('h2', { textContent: 'Blocked readers' }), blockedBox,
     el('h2', { textContent: 'Account' }),
     el('div', { className: 'btns' }, btn('Change password', () => openPw(true), { className: 'quiet' }), btn('Sign out', signOutFlow, { className: 'quiet' })),
     el('details', { className: 'dz' }, el('summary', { textContent: 'Danger zone' }),
@@ -1030,7 +1119,7 @@ function drawStats() {
 // Margin notes: thoughts pinned to a page, private unless the reader makes them public
 const MARKS = [['thought', '✎', 'A thought'], ['love', '♥', 'Loved it'], ['surprise', '!', 'Surprised'], ['question', '?', 'Confused']];
 let margins = [], marginsErr = false, homeNotes = [], noteFor = null, noteEdit = null, noteMark = 'thought', mFilter = 'all';
-const otherNotes = {}, shownNotes = new Set(), marginTab = {};
+const otherNotes = {}, shownNotes = new Set(), marginTab = {}, allNotes = new Set();
 const noteOrder = (a, b) => (a.page || 1e9) - (b.page || 1e9) || (a.page_end || 0) - (b.page_end || 0) || a.place.localeCompare(b.place, undefined, { numeric: true }) || new Date(a.created_at) - new Date(b.created_at);
 const pageText = n => (!n.page ? '' : n.page_end > n.page ? 'pp. ' + n.page + '–' + n.page_end : 'p. ' + n.page);
 async function loadMargins() {
@@ -1062,7 +1151,7 @@ function isAhead(n) {
   const s = saved({ id: n.book_id }), p = n.page_end || n.page;
   if (s?.status === 'read') return false;
   if (!p || !s?.page) return true;
-  return s.pages && n.total ? p / n.total > s.page / s.pages : p > s.page;
+  return totalOf(s) && n.total ? p / n.total > s.page / s.pages : p > s.page;
 }
 // On the book page and Home, cover anything the reader may not have reached. On a profile, where notes were
 // chosen to be shown, only cover ones marked as spoilers or further on in a book they are part-way through
@@ -1088,7 +1177,7 @@ function noteCard(n, showBook, onProfile) {
   const card = el('div', { className: 'note' },
     el('div', { className: 'nside' }, el('span', { className: 'nmark', textContent: m[1], title: m[2] }), el('div', { style: 'white-space:nowrap', textContent: pageText(n) }), ...(n.place ? [el('div', { textContent: n.place })] : []), ...(n.spoiler ? [el('div', { className: 'spoiltag', textContent: 'Spoilers' })] : [])),
     el('div', { className: 'nbody' }, ...(onProfile || (mine && !showBook) ? [] : [el('div', { className: 'rhead' }, avatar(name), el('strong', {}, name ? el('a', { href: '#u/' + name, textContent: '@' + name }) : 'A reader'))]),
-      ...(showBook ? [el('a', { className: 'rbook', href: '#book' + n.book_id, textContent: (want(n.book), titleOf(n.book)), onclick: () => { marginTab[n.book_id] = mine ? 'mine' : 'others'; aimAt('#book .note[data-nid="' + n.id + '"]'); } })] : []),
+      ...(showBook ? [el('a', { className: 'rbook', href: '#book' + n.book_id, textContent: (want(n.book), titleOf(n.book)), onclick: () => { marginTab[n.book_id] = mine ? 'mine' : 'others'; allNotes.add(n.book_id); aimAt('#book .note[data-nid="' + n.id + '"]'); } })] : []),
       ...body, bar));
   card.setAttribute('data-nid', n.id);
   return card;
@@ -1102,7 +1191,8 @@ function marginSection(it, id) {
     el('div', { className: 'seg', style: 'margin-bottom:16px' }, btn('✎ Write in the margin', () => { if (gate()) openNote(it); }, { style: 'background:var(--accent);color:var(--on);border-color:var(--accent)' }),
       ...(profile && (own.length || others.length) ? [tab('mine', 'My notes (' + own.length + ')'), tab('others', 'Other readers (' + others.length + ')')] : [])),
     ...(marginsErr && t === 'mine' && profile ? [el('p', { className: 'by', textContent: 'Your notes could not load right now.' })]
-      : list.length ? list.map(n => noteCard(n))
+      : list.length ? [...(allNotes.has(id) ? list : list.slice(0, 3)).map(n => noteCard(n)),
+        ...(list.length > 3 && !allNotes.has(id) ? [btn('Show all ' + list.length + ' notes', () => { allNotes.add(id); drawBook(); }, { className: 'plain' })] : [])]
       : [el('p', { className: 'by', textContent: t === 'others' ? 'No public notes from other readers yet.' : 'No notes yet. Jot down a thought as you read, pinned to its page.' })])];
 }
 function drawHomeNotes() {
@@ -1129,7 +1219,20 @@ function drawMarginalia() {
 }
 $('mq').oninput = drawMarginalia;
 function drawMarks() { $('notemarks').replaceChildren(...MARKS.map(([k, sym, t]) => pressed(btn(sym + ' ' + t, () => { noteMark = k; drawMarks(); }), noteMark === k))); }
-function openNote(b, n) {
+// The pen button: writes in the book on screen, or lets you pick from your books with the ones you are reading first
+function quickNote() {
+  if (!gate()) return;
+  if (location.hash.startsWith('#book/')) { const id = location.hash.slice(5), b = saved({ id }) || seen[id]; if (b) return openNote(b); }
+  const books = [...shelf].sort((a, b) => (b.status === 'reading') - (a.status === 'reading') || (b.added || '').localeCompare(a.added || ''));
+  if (!books.length) return toast('Add a book to your library first, then you can write in its margin.');
+  openNote(books[0], null, books);
+}
+$('fab').onclick = quickNote; $('mnew').onclick = quickNote;
+function openNote(b, n, books) {
+  $('notepick').hidden = !(books?.length > 1); $('notebook').hidden = !$('notepick').hidden;
+  $('notepick').replaceChildren(...(books || []).map(x => el('option', { value: x.id, textContent: titleOf(x) + (x.status === 'reading' ? ' (reading now)' : '') })));
+  $('notepick').onchange = () => { noteFor = books.find(x => x.id === $('notepick').value); $('npage').value = noteFor.page || ''; };
+  $('nmore').open = !!(n && (n.page_end || n.place || n.quote || n.spoiler));
   noteFor = b; noteEdit = n || null; noteMark = n?.mark || 'thought';
   $('notetitle').textContent = n ? 'Edit note' : 'Write in the margin'; $('notebook').textContent = titleOf(b);
   $('npage').value = n ? n.page || '' : saved(b)?.page || ''; $('nend').value = n?.page_end || ''; $('nplace').value = n?.place || '';
@@ -1151,11 +1254,11 @@ $('noteform').onsubmit = async e => {
   button.disabled = true; msg('Saving…');
   const b = noteFor, t = db.from('margin_notes');
   const { data, error } = await (noteEdit ? t.update(row).eq('id', noteEdit.id)
-    : t.insert({ ...row, user_id: user.id, book_id: b.id, book: snap(b), total: saved(b)?.pages || bookInfo[b.id]?.pages || null })).select().single();
+    : t.insert({ ...row, user_id: user.id, book_id: b.id, book: snap(b), total: (saved(b) && totalOf(saved(b))) || (bookInfo[b.id]?.pages >= (row.page_end || row.page || 0) ? bookInfo[b.id].pages : null) || null })).select().single();
   button.disabled = false;
   if (error) return msg('Your note was not saved: ' + error.message);
   margins = noteEdit ? margins.map(n => (n.id === data.id ? data : n)) : [data, ...margins];
-  marginTab[data.book_id] = 'mine';
+  marginTab[data.book_id] = 'mine'; allNotes.add(data.book_id);
   $('notedlg').close(); aimAt('section:not([hidden]) .note[data-nid="' + data.id + '"]'); render(); loadHomeNotes(); privateHint(data.is_public);
 };
 function toast(text) {
@@ -1490,6 +1593,28 @@ async function deleteReview(r) {
 async function logActivity(kind, data) {
   if (!ready || !profile) return;
   await db.from('activity').insert({ user_id: user.id, kind, data });
+}
+// Blocking: the database hides each reader from the other; here we just clear what was already loaded
+async function blockReader(p) {
+  if (!await confirmDlg('Block @' + p.username + '?', 'You will stop following each other. Neither of you will see the other’s profile, reviews, comments, lists or margin notes while signed in, and they cannot follow you or comment on your reviews. They are not told. You can unblock them in Settings.', 'Block')) return;
+  const { error } = await db.from('blocks').insert({ blocker: user.id, blocked: p.user_id });
+  if (error && error.code !== '23505') return toast('Could not block this reader: ' + error.message);
+  following.delete(p.user_id); location.hash = 'home'; forgetOthers();
+  toast('@' + p.username + ' is blocked.');
+}
+function forgetOthers() {
+  [profCache, extras, bookReviews, otherNotes, pubLists].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  readers = []; loadFriends(); loadPopular(); loadHomeNotes(); loadNotes(); loadSaved();
+}
+async function drawBlocked(box) {
+  const { data, error } = await db.rpc('my_blocks');
+  if (error) return box.replaceChildren(el('p', { className: 'by', textContent: 'Your blocked readers could not load right now.' }));
+  if (!data.length) return box.replaceChildren(el('p', { className: 'by', textContent: 'You have not blocked anyone. To block someone, open their profile and press Block at the bottom.' }));
+  box.replaceChildren(...data.map(b => el('div', { className: 'li' }, avatar(b.username), el('div', { className: 'meta' }, el('strong', { textContent: '@' + b.username })), btn('Unblock', async () => {
+    const res = await db.from('blocks').delete().match({ blocker: user.id, blocked: b.user_id });
+    if (res.error) return toast('Could not unblock: ' + res.error.message);
+    forgetOthers(); drawBlocked(box); toast('@' + b.username + ' is unblocked.');
+  }))));
 }
 async function toggleFollow(p) {
   if (!ready) return;

@@ -332,3 +332,69 @@ alter table reports add constraint reports_kind_check check (kind in ('review', 
 -- Margin notes can be pinned to a profile and marked as spoilers
 alter table margin_notes add column if not exists pinned boolean not null default false;
 alter table margin_notes add column if not exists spoiler boolean not null default false;
+
+-- Blocking: hides two readers from each other while signed in
+create table if not exists blocks (
+  blocker uuid not null references profiles(user_id) on delete cascade,
+  blocked uuid not null references profiles(user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked),
+  check (blocker <> blocked)
+);
+create index if not exists blocks_blocked on blocks (blocked);
+alter table blocks enable row level security;
+revoke all on blocks from anon, authenticated;
+grant select, insert, delete on blocks to authenticated;
+drop policy if exists "own blocks" on blocks;
+create policy "own blocks" on blocks for all to authenticated
+  using (auth.uid() = blocker) with check (auth.uid() = blocker);
+
+-- Is there a block, in either direction, between the signed-in reader and this one?
+create or replace function public.blocked_with(other uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.blocks b
+    where (b.blocker = auth.uid() and b.blocked = other) or (b.blocker = other and b.blocked = auth.uid()));
+$$;
+revoke all on function public.blocked_with(uuid) from public;
+grant execute on function public.blocked_with(uuid) to anon, authenticated;
+
+create or replace function public.my_blocks() returns table (user_id uuid, username text)
+language sql stable security definer set search_path = '' as $$
+  select p.user_id, p.username from public.blocks b join public.profiles p on p.user_id = b.blocked
+  where b.blocker = auth.uid() order by p.username;
+$$;
+revoke all on function public.my_blocks() from public, anon;
+grant execute on function public.my_blocks() to authenticated;
+
+-- Blocking ends any follows between the two, and clears their notifications to each other
+create or replace function public.after_block() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.follows f where (f.follower = new.blocker and f.followee = new.blocked) or (f.follower = new.blocked and f.followee = new.blocker);
+  delete from public.notifications n where (n.user_id = new.blocker and n.actor = new.blocked) or (n.user_id = new.blocked and n.actor = new.blocker);
+  return new;
+end $$;
+revoke all on function public.after_block() from public, anon, authenticated;
+drop trigger if exists tidy_up on blocks;
+create trigger tidy_up after insert on blocks for each row execute function public.after_block();
+
+-- Lists, activity and margin notes already follow the profile rule, so they are hidden too
+drop policy if exists "profiles visible" on profiles;
+create policy "profiles visible" on profiles for select to anon, authenticated
+  using (auth.uid() = user_id or (is_public and not public.blocked_with(user_id)));
+drop policy if exists "public read" on reviews;
+create policy "public read" on reviews for select to anon, authenticated using (not public.blocked_with(user_id));
+drop policy if exists "public read" on comments;
+create policy "public read" on comments for select to anon, authenticated using (not public.blocked_with(user_id));
+drop policy if exists "own follows" on follows;
+create policy "own follows" on follows for insert to authenticated
+  with check (auth.uid() = follower and not public.blocked_with(followee));
+drop policy if exists "like as self" on review_likes;
+create policy "like as self" on review_likes for insert to authenticated
+  with check (auth.uid() = user_id and exists (select 1 from reviews r where r.id = review_id));
+drop policy if exists "comment as self" on comments;
+create policy "comment as self" on comments for insert to authenticated
+  with check (auth.uid() = user_id and exists (select 1 from reviews r where r.id = review_id));
+drop policy if exists "like a top 5" on top5_likes;
+create policy "like a top 5" on top5_likes for insert to authenticated
+  with check (auth.uid() = user_id and not public.blocked_with(profile_id));
