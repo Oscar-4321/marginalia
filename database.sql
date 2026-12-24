@@ -290,3 +290,41 @@ grant select, insert, update, delete on goals to authenticated;
 drop policy if exists "own goals" on goals;
 create policy "own goals" on goals for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Margin notes: thoughts pinned to a page. Private unless the reader makes them public
+create table if not exists margin_notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(user_id) on delete cascade,
+  book_id text not null,
+  book jsonb not null,
+  mark text not null default 'thought' check (mark in ('thought', 'love', 'surprise', 'question')),
+  page int check (page between 1 and 99999),
+  page_end int check (page_end between 1 and 99999),
+  place text not null default '' check (char_length(place) <= 40),
+  total int,
+  quote text not null default '' check (char_length(quote) <= 300),
+  body text not null default '' check (char_length(body) <= 1000),
+  is_public boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (body <> '' or quote <> '')
+);
+create index if not exists margin_notes_mine on margin_notes (user_id, created_at desc);
+create index if not exists margin_notes_public on margin_notes (book_id) where is_public;
+alter table margin_notes enable row level security;
+revoke all on margin_notes from anon, authenticated;
+grant select on margin_notes to anon, authenticated;
+grant insert, update, delete on margin_notes to authenticated;
+-- Others only see a note if it is public and its writer's profile is public too
+drop policy if exists "read margin notes" on margin_notes;
+create policy "read margin notes" on margin_notes for select to anon, authenticated
+  using (auth.uid() = user_id or (is_public and exists (select 1 from profiles p where p.user_id = margin_notes.user_id and p.is_public)));
+drop policy if exists "add own margin notes" on margin_notes;
+create policy "add own margin notes" on margin_notes for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "edit own margin notes" on margin_notes;
+create policy "edit own margin notes" on margin_notes for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "delete own margin notes" on margin_notes;
+create policy "delete own margin notes" on margin_notes for delete to authenticated using (auth.uid() = user_id);
+
+-- Margin notes can be reported too
+alter table reports drop constraint if exists reports_kind_check;
+alter table reports add constraint reports_kind_check check (kind in ('review', 'comment', 'note'));

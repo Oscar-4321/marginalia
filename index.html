@@ -148,6 +148,12 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 .tile .mystars{color:var(--accent)}.prog{height:6px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent)}
 #popreviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;align-items:start}#popreviews .review{margin:0}#popreviews .review>p{display:-webkit-box;-webkit-line-clamp:6;line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .spoil{display:block;width:100%;margin:10px 0;border-style:dashed}.spoiltag{font-size:.8rem;color:var(--accent)}
+.note{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;margin-bottom:14px}.nside{text-align:right;padding:4px 12px 4px 0;border-right:4px double color-mix(in srgb,var(--accent) 50%,transparent);color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.nmark{display:block;font:600 1.5rem/1.2 Georgia,serif;color:var(--accent)}.nbody{min-width:0;padding:4px 0}.nbody p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;font-family:Georgia,"Times New Roman",serif}.nbody .nquote{color:var(--muted);font-style:italic;border-left:2px solid var(--line);padding-left:10px}
+.nbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:4px}.nbar button{font-size:.85rem}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin-right:8px}.switch input{appearance:none;-webkit-appearance:none;width:38px;height:22px;padding:0;margin:0;border-radius:11px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}.switch input::after{content:"";position:absolute;left:3px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.switch input:checked{background:var(--accent)}.switch input:checked::after{left:17px}
+#homenotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:8px 24px}.mbook{display:flex;align-items:center;gap:14px;margin:32px 0 14px}.mbook img{width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px}.mbook a{color:var(--ink);text-decoration:none;font:600 1.15rem Georgia,serif}
+#noteform{display:block}#noteform .ratingrow{gap:10px;flex-wrap:wrap}#noteform input[type=number]{flex:0 0 100px;min-width:0}
 .goalbox{margin-top:28px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:12px}.goalbox .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.goalbox .top strong{flex:1;font:600 1.1rem Georgia,serif}.goalbox .prog{height:10px;border-radius:5px;margin-top:10px}
 #bell{position:relative;text-decoration:none;font-size:1.2rem}#belln{position:absolute;top:-6px;left:14px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on);font:600 .7rem/18px system-ui,sans-serif;text-align:center}
 .li.new{box-shadow:inset 3px 0 var(--accent);padding-left:14px}
@@ -157,7 +163,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 </head>
 <body>
 <header><h1><a href="#home">Marginalia</a></h1>
-<nav><a href="#home">Home</a> <a class="authonly" href="#library">My library</a> <a class="authonly" href="#activity">Goings-on</a> </nav><a id="bell" href="#notifications" aria-label="Notifications" title="Notifications" hidden>🔔<span id="belln" hidden></span></a><a id="profilelink" href="#" hidden></a><button id="signinbtn" type="button">Sign in</button><button id="theme" type="button" aria-label="Dark mode">☾</button></header>
+<nav><a href="#home">Home</a> <a class="authonly" href="#library">My library</a> <a class="authonly" href="#marginalia">My marginalia</a> <a class="authonly" href="#activity">Goings-on</a> </nav><a id="bell" href="#notifications" aria-label="Notifications" title="Notifications" hidden>🔔<span id="belln" hidden></span></a><a id="profilelink" href="#" hidden></a><button id="signinbtn" type="button">Sign in</button><button id="theme" type="button" aria-label="Dark mode">☾</button></header>
 <main>
 <div id="authbar">
 <p id="who" role="status"></p></div>
@@ -182,6 +188,7 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div id="readingsec"><h2 id="readingtitle">Currently reading</h2><div id="reading" class="row"></div></div>
 <div id="friendsec"><h2>Friends are reading</h2><div id="friends" class="row"></div></div>
 <h2>Popular reviews</h2><div id="popreviews"></div>
+<div id="homenotesec" hidden><h2>From the margins</h2><div id="homenotes"></div></div>
 <h2>Popular this week</h2><div id="popular" class="row"></div>
 <div id="discover"></div>
 </section>
@@ -189,6 +196,8 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <section id="list"></section>
 <section id="profile"></section>
 <section id="notifications"><h2>Notifications</h2><p id="notemsg" class="by"></p><ol id="notelist" class="lilist"></ol></section>
+<section id="marginalia"><h2>My marginalia</h2><p class="by">Every note you have written in the margins, book by book. To add one, open a book and press “Write in the margin”.</p>
+<div id="marginbox"><input id="mq" type="search" placeholder="Search your notes" aria-label="Search your notes" style="width:100%;margin:12px 0"><div id="mfilter" class="seg"></div></div><div id="mlist"></div></section>
 <section id="activity"><h2>Goings-on</h2><p id="feedmsg" class="by"></p><ol id="feed" class="lilist"></ol></section>
 <section id="library"><div class="cols"><div><h2>My library</h2><div id="tabs" class="tabs"></div><div id="shelf" class="grid"></div></div>
 <aside><h2>My lists</h2><button id="newlistbtn" type="button">Create a list</button><div id="lists" class="stack"></div>
@@ -202,8 +211,8 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <p><em>Why “Marginalia”?</em> It is the word for the notes readers scribble in the margins of a book. That is the idea here: your reading life, annotated.</p>
 <p>It is an independent project. Contact: <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="privacy" class="legal"><h2>Privacy</h2>
-<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, reading goal, lists, reviews, comments, likes, follows, notifications and recent activity.</p>
-<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading, public lists, and who you follow and who follows you) and your activity are visible to everyone unless you set your profile to private in Settings. Lists are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your reading goal are private. The page you are on in books you are currently reading is part of your profile.</p>
+<p><strong>What we store.</strong> Your email address, username and password (the password is handled securely by our login provider, Supabase), plus your library, reading goal, lists, margin notes, reviews, comments, likes, follows, notifications and recent activity.</p>
+<p><strong>What others can see.</strong> Reviews, comments and likes are public. Your profile (top 5, currently reading, public lists, and who you follow and who follows you) and your activity are visible to everyone unless you set your profile to private in Settings. Lists and margin notes are private unless you make them public. If your profile is public, signed-in readers who follow you can see your star ratings, unless you turn this off in Settings. A rating you include with a review is always public. The rest of your library and your reading goal are private. The page you are on in books you are currently reading is part of your profile. Private means hidden from other readers: it is still stored in our database, which the site owner can access.</p>
 <p><strong>Third parties.</strong> Your data is stored with Supabase. Your browser loads book information and covers directly from Open Library, which can see your IP address and what you search for.</p>
 <p><strong>Your choices.</strong> You can edit or delete your reviews, comments and lists at any time. You can delete your account and all of your data yourself from Settings, or email <a href="mailto:support.marginalia@gmail.com">support.marginalia@gmail.com</a>.</p></section>
 <section id="terms" class="legal"><h2>Terms of use</h2>
@@ -228,10 +237,18 @@ details.dz{margin-top:28px;padding-top:12px;border-top:1px solid var(--line)}.dz
 <div class="seg" style="margin-top:20px"><button id="pclose" type="button" class="quiet">Cancel</button></div></dialog>
 <dialog id="folkdlg"><h2 id="folktitle"></h2><div id="folklist" class="grid"></div><div class="seg" style="margin-top:16px"><button type="button" class="quiet" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="cdlg"><h2 id="ctitle"></h2><p id="cbody"></p><div class="seg" style="margin-top:16px"><button id="cok" type="button"></button><button id="ccancel" type="button" class="quiet">Cancel</button></div></dialog>
+<dialog id="notedlg"><h2 id="notetitle"></h2><p id="notebook" class="by"></p><form id="noteform">
+<div id="notemarks" class="seg" style="margin:12px 0"></div>
+<div class="ratingrow"><input id="npage" type="number" min="1" max="99999" placeholder="Page" aria-label="Page"><span class="by">to</span><input id="nend" type="number" min="1" max="99999" placeholder="Page" aria-label="Last page, if more than one"><input id="nplace" maxlength="40" placeholder="Lines or paragraph (optional), e.g. lines 4–9" aria-label="Lines or paragraph"></div>
+<textarea id="nbodytext" rows="4" maxlength="1000" placeholder="Your thought…" aria-label="Your thought"></textarea>
+<textarea id="nquote" rows="2" maxlength="300" placeholder="A short quote you are reacting to (optional)" aria-label="Quote"></textarea>
+<label class="switch"><input id="npublic" type="checkbox"> Public (other readers can see it)</label>
+<p id="notemsg2" class="by" role="status" style="margin-top:8px"></p>
+<div class="btns" style="margin-top:12px"><button>Save note</button><button id="notecancel" type="button" class="quiet">Cancel</button></div></form></dialog>
 <dialog id="goaldlg"><h2>Your reading goal</h2><p>How many books would you like to finish in <span id="goalyear"></span>? Only you can see this.</p><form id="goalform"><input id="goaln" type="number" min="1" max="9999" aria-label="Number of books" required><button>Save goal</button><button id="goaldel" type="button" class="quiet">Remove goal</button><button id="goalcancel" type="button" class="quiet">Cancel</button></form><p id="goalmsg" class="by" role="status"></p></dialog>
 <dialog id="pwdlg"><h2>Choose a new password</h2><form id="pwform"><input id="curpw" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password"><input id="newpw" type="password" placeholder="New password (6+ characters)" aria-label="New password" minlength="6" autocomplete="new-password" required><button>Save password</button><button id="pwcancel" type="button" class="quiet">Cancel</button></form><p id="pwmsg" class="by" role="status"></p></dialog>
 <dialog id="deldlg"><h2>Delete your account?</h2>
-<p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, comments, likes and follows. <strong>It cannot be undone.</strong></p>
+<p>This permanently deletes your account and everything attached to it: your library, ratings, lists, top 5, reviews, margin notes, comments, likes and follows. <strong>It cannot be undone.</strong></p>
 <p><button id="delexport" type="button" class="quiet">Download a copy of my data first</button></p>
 <label class="chk"><input id="delok" type="checkbox"> I understand this is permanent</label>
 <div class="label">Type your username <strong id="delname"></strong> to confirm</div>
@@ -385,6 +402,7 @@ function actions(it) {
   const mine = saved(it), out = [];
   if (!mine) out.push(btn('Want to read', () => setStatus(it, 'want')));
   if (!mine || !['reading', 'read'].includes(it.status)) out.push(btn('Start reading', () => setStatus(it, 'reading')));
+  if (mine && it.status === 'reading') out.push(btn('Write in the margin', () => openNote(it)));
   if (mine) out.push(btn('Update', () => { location.hash = 'book' + it.id; }));
   return out;
 }
@@ -528,6 +546,7 @@ function drawBook() {
     side.append(btn(open ? 'Done' : 'Change cover', () => { coversOpen = open ? '' : id; drawBook(); }, { className: 'plain', style: 'margin-top:10px' }));
     if (open) side.append(el('div', { className: 'covers' }, ...opts.map(c => pressedWrap(`https://covers.openlibrary.org/b/id/${c}-M.jpg`, it))));
   }
+  if (db) info.append(...marginSection(it, id));
   info.append(el('div', { className: 'label', id: 'revhead', textContent: 'Reviews' }));
   if (!db) info.append(el('p', { textContent: 'Reviews need accounts to be set up.' }));
   else {
@@ -535,7 +554,7 @@ function drawBook() {
     if (!rv && !loadingRev.has(id) && !revErr[id]) loadBookReviews(id);
     const note = el('p', { className: 'by', id: 'revmsg' });
     if (profile) {
-      const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review, a note in the margin…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
+      const ta = el('textarea', { id: 'revtext', placeholder: 'Write your review…', maxLength: 5000, rows: 4, value: revDraft[id] ?? rv?.mine?.body ?? '' });
       ta.oninput = () => { revDraft[id] = ta.value; };
       const post = btn(rv?.mine ? 'Update review' : 'Post review', async () => { post.disabled = true; note.textContent = 'Saving…'; if (!await saveReview(it, ta.value, spoil.checked)) post.disabled = false; });
       const spoil = el('input', { type: 'checkbox', checked: revSpoil[id] ?? !!rv?.mine?.spoiler, onchange: () => { revSpoil[id] = spoil.checked; } });
@@ -880,6 +899,7 @@ async function exportData() {
   const out = { exported: new Date().toISOString(), username: profile.username, bio: profile.bio, top5: profile.top5, library: shelf, lists };
   const r = await db.from('reviews').select('book_id,book,rating,body,created_at').eq('user_id', user.id);
   if (!r.error) out.reviews = r.data;
+  out.marginNotes = margins.map(({ user_id, ...n }) => n);
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: 'marginalia-data.json' });
   document.body.append(a); a.click(); a.remove();
 }
@@ -913,7 +933,7 @@ function drawSettings() {
     el('div', { className: 'pagehead' }, el('h2', { textContent: 'Settings' }), el('a', { href: '#u/' + profile.username, textContent: 'Back to your profile' })),
     el('div', { className: 'label', textContent: 'Bio' }), bio,
     el('div', { className: 'label', textContent: 'Who can see my profile' }), vis,
-    el('p', { className: 'by', style: 'margin-top:8px', textContent: 'A private profile is hidden from search, other readers and Goings-on. Reviews and comments stay visible. Lists are private unless you make them public.' }),
+    el('p', { className: 'by', style: 'margin-top:8px', textContent: 'A private profile is hidden from search, other readers and Goings-on. Reviews and comments stay visible, but public margin notes are hidden too. Lists are private unless you make them public.' }),
     el('label', {}, share, ' Show my star ratings to readers who follow me (public profiles only)'),
     el('div', { className: 'btns' }, btn('Save changes', async () => {
       const pub = vis.value === 'public', b = bio.value.trim();
@@ -957,6 +977,141 @@ function drawStats() {
     el('h2', { textContent: 'Books finished in ' + y }), ...months.map((n, m) => bar(names[m], n, Math.max(...months))),
     el('h2', { textContent: 'Your ratings' }), ...dist.map((n, k) => bar('★ ' + (k + 1) / 2, n, Math.max(...dist))),
     el('h2', { textContent: 'Most-read authors' }), ...(top.length ? top.map(([a, n]) => bar(a.length > 14 ? a.slice(0, 13) + '…' : a, n, top[0][1])) : [el('p', { className: 'by', textContent: 'Finish a book to see this.' })]));
+}
+
+// Margin notes: thoughts pinned to a page, private unless the reader makes them public
+const MARKS = [['thought', '✎', 'A thought'], ['love', '♥', 'Loved it'], ['surprise', '!', 'Surprised'], ['question', '?', 'Confused']];
+let margins = [], marginsErr = false, homeNotes = [], noteFor = null, noteEdit = null, noteMark = 'thought', mFilter = 'all';
+const otherNotes = {}, shownNotes = new Set(), marginTab = {};
+const noteOrder = (a, b) => (a.page || 1e9) - (b.page || 1e9) || (a.page_end || 0) - (b.page_end || 0) || a.place.localeCompare(b.place, undefined, { numeric: true }) || new Date(a.created_at) - new Date(b.created_at);
+const pageText = n => (!n.page ? '' : n.page_end > n.page ? 'pp. ' + n.page + '–' + n.page_end : 'p. ' + n.page);
+async function loadMargins() {
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('margin_notes').select('*').eq('user_id', user?.id).order('created_at', { ascending: false }).order('id').range(from, from + 999);
+    if (!ready) return;
+    marginsErr = !!error;
+    if (error) break;
+    all.push(...data);
+    if (data.length < 1000) break;
+  }
+  if (!marginsErr) margins = all;
+  render();
+}
+async function loadOtherNotes(id) {
+  otherNotes[id] = [];
+  const { data } = await db.from('margin_notes').select('*, profiles(username)').eq('book_id', id).eq('is_public', true).order('created_at', { ascending: false }).limit(200);
+  otherNotes[id] = data || [];
+  if (location.hash === '#book' + id) { drawBook(); applyScroll(); }
+}
+async function loadHomeNotes() {
+  const { data } = await db.from('margin_notes').select('*, profiles(username)').eq('is_public', true).order('created_at', { ascending: false }).limit(20);
+  homeNotes = data || []; drawHomeNotes();
+}
+// Is this note further on than the reader has got to? Goes by how far through the book, as page numbers differ between editions
+function isAhead(n) {
+  if (n.user_id === user?.id) return false;
+  const s = saved({ id: n.book_id }), p = n.page_end || n.page;
+  if (s?.status === 'read') return false;
+  if (!p || !s?.page) return true;
+  return s.pages && n.total ? p / n.total > s.page / s.pages : p > s.page;
+}
+function noteCard(n, showBook) {
+  const mine = n.user_id === user?.id, m = MARKS.find(x => x[0] === n.mark) || MARKS[0], name = n.profiles?.username;
+  const text = () => [...(n.quote ? [el('p', { className: 'nquote', textContent: '“' + n.quote + '”' })] : []), ...(n.body ? [el('p', { textContent: n.body })] : [])];
+  const bar = el('div', { className: 'nbar' });
+  if (mine && !showBook) {
+    const sw = el('input', { type: 'checkbox', checked: n.is_public, onchange: () => setNotePublic(n, sw.checked) });
+    bar.append(el('label', { className: 'switch', title: 'Switch on to let other readers see this note' }, sw, n.is_public ? 'Public' : 'Private'),
+      btn('Edit', () => openNote(n.book, n), { className: 'plain' }), btn('Delete', () => deleteNote(n), { className: 'plain' }), when(n.created_at));
+  } else bar.append(when(n.created_at), ...(mine ? [] : [btn('Report', () => reportItem('note', n.id), { className: 'plain' })]));
+  const hide = isAhead(n) && !shownNotes.has(n.id);
+  const body = hide ? [btn(saved({ id: n.book_id })?.page && n.page ? 'This is further on than you have read. Click to show it.' : 'May contain spoilers. Click to show it.',
+    e => { shownNotes.add(n.id); e.currentTarget.replaceWith(...text()); }, { className: 'quiet spoil' })] : text();
+  if (showBook) seen[n.book_id] = seen[n.book_id] || n.book;
+  const card = el('div', { className: 'note' },
+    el('div', { className: 'nside' }, el('span', { className: 'nmark', textContent: m[1], title: m[2] }), el('div', { style: 'white-space:nowrap', textContent: pageText(n) }), ...(n.place ? [el('div', { textContent: n.place })] : [])),
+    el('div', { className: 'nbody' }, ...(mine && !showBook ? [] : [el('div', { className: 'rhead' }, avatar(name), el('strong', {}, name ? el('a', { href: '#u/' + name, textContent: '@' + name }) : 'A reader'))]),
+      ...(showBook ? [el('a', { className: 'rbook', href: '#book' + n.book_id, textContent: (want(n.book), titleOf(n.book)), onclick: () => { marginTab[n.book_id] = mine ? 'mine' : 'others'; aimAt('#book .note[data-nid="' + n.id + '"]'); } })] : []),
+      ...body, bar));
+  card.setAttribute('data-nid', n.id);
+  return card;
+}
+function marginSection(it, id) {
+  if (!(id in otherNotes)) loadOtherNotes(id);
+  const own = margins.filter(n => n.book_id === id).sort(noteOrder), others = otherNotes[id].filter(n => n.user_id !== user?.id).sort(noteOrder);
+  const t = marginTab[id] || (own.length || !others.length ? 'mine' : 'others'), list = profile && t === 'mine' ? own : others;
+  const tab = (k, label) => pressed(btn(label, () => { marginTab[id] = k; drawBook(); }), t === k);
+  return [el('div', { className: 'label', textContent: 'In the margins' }),
+    el('div', { className: 'seg', style: 'margin-bottom:16px' }, btn('✎ Write in the margin', () => { if (gate()) openNote(it); }, { style: 'background:var(--accent);color:var(--on);border-color:var(--accent)' }),
+      ...(profile && (own.length || others.length) ? [tab('mine', 'My notes (' + own.length + ')'), tab('others', 'Other readers (' + others.length + ')')] : [])),
+    ...(marginsErr && t === 'mine' && profile ? [el('p', { className: 'by', textContent: 'Your notes could not load right now.' })]
+      : list.length ? list.map(n => noteCard(n))
+      : [el('p', { className: 'by', textContent: t === 'others' ? 'No public notes from other readers yet.' : 'No notes yet. Jot down a thought as you read, pinned to its page.' })])];
+}
+function drawHomeNotes() {
+  const list = [...homeNotes].sort((a, b) => (isAhead(a) && !shownNotes.has(a.id)) - (isAhead(b) && !shownNotes.has(b.id))).slice(0, 4);
+  $('homenotesec').hidden = !list.length;
+  $('homenotes').replaceChildren(...list.map(n => noteCard(n, true)));
+}
+function drawMarginalia() {
+  if (location.hash !== '#marginalia') return;
+  $('marginbox').hidden = !margins.length;
+  $('mfilter').replaceChildren(...[['all', 'All (' + margins.length + ')'], ...MARKS.map(m => [m[0], m[1] + ' ' + m[2]]), ['public', 'Public'], ['private', 'Private']]
+    .map(([k, t]) => pressed(btn(t, () => { mFilter = k; drawMarginalia(); }), mFilter === k)));
+  const q = $('mq').value.trim().toLowerCase(), groups = new Map();
+  margins.filter(n => (mFilter === 'all' || n.mark === mFilter || (mFilter === 'public' && n.is_public) || (mFilter === 'private' && !n.is_public))
+    && (!q || [n.body, n.quote, n.place, titleOf(n.book), n.book.creator].join(' ').toLowerCase().includes(q)))
+    .forEach(n => groups.set(n.book_id, [...(groups.get(n.book_id) || []), n]));
+  $('mlist').replaceChildren(...[...groups.values()].flatMap(g => {
+    const b = saved({ id: g[0].book_id }) || g[0].book;
+    seen[b.id] = seen[b.id] || b; want(b);
+    return [el('div', { className: 'mbook' }, ...(b.cover ? [el('img', { src: b.cover, alt: '' })] : []), el('a', { href: '#book' + b.id, textContent: titleOf(b) }), el('span', { className: 'by', style: 'font-size:.9rem', textContent: g.length + (g.length === 1 ? ' note' : ' notes') })),
+      ...g.sort(noteOrder).map(n => noteCard(n))];
+  }));
+  if (!groups.size) $('mlist').textContent = !profile ? 'Sign in to see your notes.' : marginsErr ? 'Your notes could not load right now.' : margins.length ? 'No notes match.' : 'No notes yet.';
+}
+$('mq').oninput = drawMarginalia;
+function drawMarks() { $('notemarks').replaceChildren(...MARKS.map(([k, sym, t]) => pressed(btn(sym + ' ' + t, () => { noteMark = k; drawMarks(); }), noteMark === k))); }
+function openNote(b, n) {
+  noteFor = b; noteEdit = n || null; noteMark = n?.mark || 'thought';
+  $('notetitle').textContent = n ? 'Edit note' : 'Write in the margin'; $('notebook').textContent = titleOf(b);
+  $('npage').value = n ? n.page || '' : saved(b)?.page || ''; $('nend').value = n?.page_end || ''; $('nplace').value = n?.place || '';
+  $('nbodytext').value = n?.body || ''; $('nquote').value = n?.quote || ''; $('npublic').checked = !!n?.is_public; $('notemsg2').textContent = '';
+  drawMarks(); $('notedlg').showModal(); $('nbodytext').focus();
+}
+$('notecancel').onclick = () => $('notedlg').close();
+$('noteform').onsubmit = async e => {
+  e.preventDefault();
+  const msg = t => { $('notemsg2').textContent = t; }, num = i => parseInt($(i).value, 10) || null, button = $('noteform').querySelector('button:not([type])');
+  if (!ready) return msg('Sign in to write notes.');
+  let page = num('npage'), end = num('nend');
+  if (!page && end) { page = end; end = null; }
+  if (end && end < page) [page, end] = [end, page];
+  if (end === page) end = null;
+  const row = { mark: noteMark, page, page_end: end, place: $('nplace').value.trim(), body: $('nbodytext').value.trim(), quote: $('nquote').value.trim(), is_public: $('npublic').checked };
+  if (!row.body && !row.quote) return msg('Write a thought or add a quote first.');
+  button.disabled = true; msg('Saving…');
+  const b = noteFor, t = db.from('margin_notes');
+  const { data, error } = await (noteEdit ? t.update(row).eq('id', noteEdit.id)
+    : t.insert({ ...row, user_id: user.id, book_id: b.id, book: snap(b), total: saved(b)?.pages || bookInfo[b.id]?.pages || null })).select().single();
+  button.disabled = false;
+  if (error) return msg('Your note was not saved: ' + error.message);
+  margins = noteEdit ? margins.map(n => (n.id === data.id ? data : n)) : [data, ...margins];
+  marginTab[data.book_id] = 'mine';
+  $('notedlg').close(); aimAt('section:not([hidden]) .note[data-nid="' + data.id + '"]'); render(); loadHomeNotes(); privateHint(data.is_public);
+};
+const privateHint = on => say(on && profile?.is_public === false ? 'Your profile is private, so nobody else can see this note until you make your profile public in Settings.' : '');
+async function setNotePublic(n, on) {
+  const { error } = await db.from('margin_notes').update({ is_public: on }).eq('id', n.id);
+  if (error) say('Could not change that note: ' + error.message); else { n.is_public = on; privateHint(on); }
+  render(); loadHomeNotes();
+}
+async function deleteNote(n) {
+  if (!await confirmDlg('Delete this note?', 'This cannot be undone.', 'Delete')) return;
+  const { error } = await db.from('margin_notes').delete().eq('id', n.id);
+  if (error) return say('Could not delete that note: ' + error.message);
+  margins = margins.filter(x => x.id !== n.id); render(); loadHomeNotes();
 }
 
 // Yearly reading goal
@@ -1474,7 +1629,7 @@ function render() {
   $('discover').replaceChildren(...discover.flatMap(d => d.books && !d.books.length ? [] :
     [el('h2', { textContent: d.title }), el('div', { className: 'row' }, ...(d.books ? d.books.map(bookCard) : [el('p', { textContent: 'Loading…' })]))]));
   document.querySelectorAll('#discover .row').forEach(x => { x.dataset.t = x.previousSibling.textContent; });
-  drawGoalHome();
+  drawGoalHome(); drawHomeNotes(); drawMarginalia();
   drawTabs();
   fill('shelf', sortShelf(tab === 'all' ? shelf : shelf.filter(b => b.status === tab)), 'Nothing here yet.');
   drawLists();
@@ -1492,8 +1647,8 @@ function show() {
   window.scrollTo(0, 0);
   if ($('recdlg').open) $('recdlg').close();
   const h = location.hash;
-  const page = h.startsWith('#book/') ? 'book' : h.startsWith('#list/') ? 'list' : h.startsWith('#u/') ? 'profile' : /^#year(\/|$)/.test(h) ? 'year' : ['#library', '#search', '#activity', '#about', '#privacy', '#terms', '#stats', '#settings', '#notifications'].includes(h) ? h.slice(1) : 'home';
-  for (const id of ['home', 'library', 'search', 'book', 'list', 'profile', 'activity', 'about', 'privacy', 'terms', 'stats', 'settings', 'notifications', 'year']) $(id).hidden = id !== page;
+  const page = h.startsWith('#book/') ? 'book' : h.startsWith('#list/') ? 'list' : h.startsWith('#u/') ? 'profile' : /^#year(\/|$)/.test(h) ? 'year' : ['#library', '#search', '#activity', '#about', '#privacy', '#terms', '#stats', '#settings', '#notifications', '#marginalia'].includes(h) ? h.slice(1) : 'home';
+  for (const id of ['home', 'library', 'search', 'book', 'list', 'profile', 'activity', 'about', 'privacy', 'terms', 'stats', 'settings', 'notifications', 'year', 'marginalia']) $(id).hidden = id !== page;
   const nav = page === 'list' ? 'library' : page === 'profile' ? h.slice(1) : page;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('status').textContent = '';
@@ -1502,7 +1657,7 @@ function show() {
   if (page === 'activity') loadActivity();
   if (page !== 'notifications') newNotes.clear();
   if (page === 'notifications' || Date.now() - notesAt > 60000) loadNotes();
-  drawBook(); drawList(); drawProfile(); drawActivity(); drawStats(); drawYear(); drawSettings(); dressRows();
+  drawBook(); drawList(); drawProfile(); drawActivity(); drawMarginalia(); drawStats(); drawYear(); drawSettings(); dressRows();
   applyScroll();
 }
 window.onhashchange = show;
@@ -1602,7 +1757,7 @@ async function afterLogin() {
   const f = await db.from('follows').select('followee').eq('follower', user.id);
   following = new Set((f.data || []).map(r => r.followee));
   for (const k in bookReviews) delete bookReviews[k];
-  loadFriends(); loadPopular(); loadSaved(); loadNotes(); loadGoal();
+  loadFriends(); loadPopular(); loadSaved(); loadNotes(); loadGoal(); loadMargins();
   say(listsOk ? '' : 'Signed in, but lists are not syncing yet. Run the updated database.sql in Supabase.');
   save(); saveLists();
 }
@@ -1610,7 +1765,7 @@ if (db) db.auth.onAuthStateChange((event, session) => {
   const next = session?.user || null, changed = next?.id !== user?.id;
   user = next;
   if (user) { $('email').value = ''; $('pw').value = ''; }
-  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; notes = null; goal = 0; newNotes.clear(); savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
+  if (event === 'SIGNED_OUT') { ready = false; sent.clear(); coverPrefs = {}; profile = null; needsName = false; shelf = []; lists = []; following = new Set(); friendRates = {}; friendBooks = []; actRows = null; notes = null; goal = 0; margins = []; shownNotes.clear(); newNotes.clear(); savedLists = []; savedIds = new Set(); for (const k in bookReviews) delete bookReviews[k]; say(''); save(); saveLists(); loadPopular(); if (location.hash && location.hash !== '#home') location.hash = 'home'; }
   else if (user && changed) setTimeout(afterLogin);
   updateAuthUI();
   if (event === 'PASSWORD_RECOVERY') openPw(false);
@@ -1698,7 +1853,7 @@ theme(dark);
 $('theme').onclick = () => { dark = !dark; theme(dark); try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {} };
 
 render(); show();
-if (db) loadPopular();
+if (db) { loadPopular(); loadHomeNotes(); }
 loadDiscover();
 fetch('https://openlibrary.org/trending/weekly.json?limit=20')
   .then(r => { if (!r.ok) throw 0; return r.json(); })
